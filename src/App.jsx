@@ -72,7 +72,7 @@ const TRANSLATIONS = {
     cashReceived: 'Cash / Amount Received',
     changeToReturn: 'Balance / Change to Return',
     pendingDue: 'Pending / Due Amount',
-    loyaltyApplied: '20% Loyalty Discount Applied (7-Day Streak)',
+    loyaltyApplied: '20% Repeat Customer Discount Applied',
     addProduct: 'Add Product',
     addCustomer: 'Add Customer',
     collectPending: 'Collect Pending',
@@ -126,7 +126,7 @@ const TRANSLATIONS = {
     cashReceived: 'பெற்ற ரொக்கம் / தொகை',
     changeToReturn: 'திரும்ப கொடுக்க வேண்டிய சில்லறை',
     pendingDue: 'நிலுவை / பாக்கி தொகை',
-    loyaltyApplied: '20% தள்ளுபடி (7-நாள் தொடர் வாங்குதல்)',
+    loyaltyApplied: '20% மீண்டும் வாங்கும் தள்ளுபடி',
     addProduct: 'பொருள் சேர்க்க',
     addCustomer: 'வாடிக்கையாளர் சேர்க்க',
     collectPending: 'பாக்கி வசூலிக்க',
@@ -180,7 +180,7 @@ const TRANSLATIONS = {
     cashReceived: 'नकद / प्राप्त राशि',
     changeToReturn: 'लौटाने के लिए शेष राशि',
     pendingDue: 'बकाया राशि',
-    loyaltyApplied: '20% लॉयल्टी छूट लागू (7-दिन स्ट्रीक)',
+    loyaltyApplied: '20% रिपीट कस्टमर छूट लागू',
     addProduct: 'उत्पाद जोड़ें',
     addCustomer: 'ग्राहक जोड़ें',
     collectPending: 'बकाया वसूलें',
@@ -234,7 +234,7 @@ const TRANSLATIONS = {
     cashReceived: 'స్వీకరించిన నగదు',
     changeToReturn: 'తిరిగి ఇవ్వాల్సిన చిల్లర',
     pendingDue: 'పెండింగ్ / బకాయి మొత్తం',
-    loyaltyApplied: '20% లాయల్టీ తగ్గింపు (7-రోజుల స్ట్రీక్)',
+    loyaltyApplied: '20% రిపీట్ కస్టమర్ తగ్గింపు',
     addProduct: 'ఉత్పత్తిని జోడించు',
     addCustomer: 'కస్టమర్‌ను జోడించు',
     collectPending: 'బకాయి వసూలు',
@@ -532,14 +532,10 @@ const DEFAULT_STATE = {
 const fmt = (num) =>
   `₹${Number(num || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
-// Check if a customer has a 7-day continuous streak for a specific product
+// Check if a customer has previously bought this specific product (discount on next visit)
 const hasSevenDayStreak = (customer, productId) => {
   if (!customer || !customer.purchaseHistory || !customer.purchaseHistory[productId]) return false;
-  const dates = new Set(customer.purchaseHistory[productId]);
-  // Check past 7 days (1..7 days ago) OR today + past 6 days
-  const past7 = [1, 2, 3, 4, 5, 6, 7].every((d) => dates.has(getPastDateStr(d)));
-  const todayAndPast6 = [0, 1, 2, 3, 4, 5, 6].every((d) => dates.has(getPastDateStr(d)));
-  return past7 || todayAndPast6;
+  return customer.purchaseHistory[productId].length > 0;
 };
 
 // ============================================================================
@@ -1642,7 +1638,7 @@ function BillsPosView({ state, t, updateState, showToast, voicePaymentIntent, on
                 <option value="">{t.walkIn}</option>
                 {state.customers.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} {c.id === 'c1' ? '(7-Day Streak ★)' : ''}
+                    {c.name} {c.purchaseHistory && Object.keys(c.purchaseHistory).length > 0 ? '(Repeat Discount ★)' : ''}
                   </option>
                 ))}
               </select>
@@ -2268,7 +2264,7 @@ function CustomersView({ state, t, updateState, showToast }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-600">
-          Customers buying the same product for 7 continuous days automatically get <span className="font-bold text-amber-700">20% off</span>.
+          Customers who buy the same product again automatically get <span className="font-bold text-amber-700">20% off</span> on their next visit.
         </p>
         <button
           onClick={() => setModalOpen(true)}
@@ -2311,7 +2307,7 @@ function CustomersView({ state, t, updateState, showToast }) {
 
               {eligibleProducts.length > 0 && (
                 <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-100 text-xs text-amber-900">
-                  <span className="font-bold">7-Day Streak on:</span>{' '}
+                  <span className="font-bold">20% Next-Visit Discount on:</span>{' '}
                   {eligibleProducts.map((p) => p.name).join(', ')}
                 </div>
               )}
