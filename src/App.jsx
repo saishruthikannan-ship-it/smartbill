@@ -1,3050 +1,3886 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   LayoutDashboard,
-  Receipt,
   Package,
+  FileText,
   Users,
+  Boxes,
+  Truck,
+  ShoppingCart,
   Wallet,
   BarChart3,
-  ShieldCheck,
+  Building2,
+  UserCheck,
+  Gift,
   Sparkles,
-  Settings,
-  ScanBarcode,
-  Search,
-  Plus,
-  Minus,
-  Trash2,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  Globe,
-  LogOut,
-  Menu,
-  X,
-  CreditCard,
-  Banknote,
-  Smartphone,
-  ArrowRightLeft,
-  ShoppingBag,
-  TrendingDown,
   Mic,
   MicOff,
-  Award,
-  Lock,
-  Crown,
-  Printer,
+  Bell,
+  Settings,
+  CreditCard,
+  Search,
+  Plus,
   Edit3,
+  Trash2,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
+  Printer,
+  Download,
+  ArrowRightLeft,
   ChevronRight,
-  Store,
-  Scale,
-  RotateCcw,
-  Send
+  ChevronDown,
+  Menu,
+  X,
+  IndianRupee,
+  Shield,
+  Volume2,
+  Send,
+  RefreshCw,
+  LogOut,
+  Eye,
+  Lock,
+  Globe,
+  Check,
+  Receipt,
+  TrendingUp,
+  TrendingDown,
+  Calendar,
+  Tag,
+  History,
+  Mail
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+  Legend
+} from 'recharts';
 
-// ============================================================================
-// 1. MULTI-LANGUAGE DICTIONARY (English, Tamil, Hindi, Telugu)
-// ============================================================================
-const TRANSLATIONS = {
-  en: {
-    appName: 'SmartBill',
-    dashboard: 'Dashboard',
-    bills: 'Bills & Invoices',
-    stock: 'Product & Stock',
-    customers: 'Customers',
-    payments: 'Payments',
-    reports: 'Reports',
-    staff: 'Staff & Permissions',
-    extras: 'Extra Features',
-    settings: 'Business Settings',
-    more: 'More',
-    totalSales: 'Total Sales',
-    numBills: 'Number of Bills',
-    amountReceived: 'Amount Received',
-    pendingAmount: 'Pending Amount',
-    gstSummary: 'GST Summary',
-    newBill: 'New Bill (POS)',
-    invoiceHistory: 'Invoices',
-    scanBarcode: 'Scan Barcode',
-    searchProduct: 'Search product or barcode...',
-    selectCustomer: 'Select Customer',
-    walkIn: 'Walk-in Customer',
-    generateBill: 'Generate Bill & Pay',
-    cashReceived: 'Cash / Amount Received',
-    changeToReturn: 'Balance / Change to Return',
-    pendingDue: 'Pending / Due Amount',
-    loyaltyApplied: '20% Repeat Customer Discount Applied',
-    addProduct: 'Add Product',
-    addCustomer: 'Add Customer',
-    collectPending: 'Collect Pending',
-    freeTrial: '7-Day Free Trial',
-    plan: 'Plan',
-    logout: 'Logout',
-    recentBills: 'Recent Bills',
-    lowStock: 'Low Stock',
-    inStock: 'In Stock',
-    daily: 'Daily',
-    weekly: 'Weekly',
-    monthly: 'Monthly',
-    save: 'Save',
-    cancel: 'Cancel',
-    delete: 'Delete',
-    edit: 'Edit',
-    subtotal: 'Subtotal',
-    discount: 'Discount',
-    grandTotal: 'Grand Total',
-    paid: 'Paid',
-    partial: 'Partial / Pending',
-    voiceAssistant: 'Smart Voice Assistant',
-    stockTransfer: 'Stock Transfer',
-    purchases: 'Purchases',
-    expenses: 'Expenses',
-  },
-  ta: {
-    appName: 'ஸ்மார்ட்பில்',
-    dashboard: 'முகப்பு',
-    bills: 'பில்கள் & ரசீதுகள்',
-    stock: 'பொருட்கள் & இருப்பு',
-    customers: 'வாடிக்கையாளர்கள்',
-    payments: 'கட்டணங்கள்',
-    reports: 'அறிக்கைகள்',
-    staff: 'பணியாளர்கள் & அனுமதி',
-    extras: 'கூடுதல் வசதிகள்',
-    settings: 'வணிக அமைப்புகள்',
-    more: 'மேலும்',
-    totalSales: 'மொத்த விற்பனை',
-    numBills: 'பில்கள் எண்ணிக்கை',
-    amountReceived: 'பெற்ற தொகை',
-    pendingAmount: 'நிலுவைத் தொகை',
-    gstSummary: 'ஜிஎஸ்டி சுருக்கம்',
-    newBill: 'புதிய பில் (POS)',
-    invoiceHistory: 'ரசீது வரலாறு',
-    scanBarcode: 'பார்கோடு ஸ்கேன்',
-    searchProduct: 'பொருள் அல்லது பார்கோடு தேடுக...',
-    selectCustomer: 'வாடிக்கையாளரை தேர்வு செய்க',
-    walkIn: 'சாதாரண வாடிக்கையாளர்',
-    generateBill: 'பில் உருவாக்கி செலுத்துக',
-    cashReceived: 'பெற்ற ரொக்கம் / தொகை',
-    changeToReturn: 'திரும்ப கொடுக்க வேண்டிய சில்லறை',
-    pendingDue: 'நிலுவை / பாக்கி தொகை',
-    loyaltyApplied: '20% மீண்டும் வாங்கும் தள்ளுபடி',
-    addProduct: 'பொருள் சேர்க்க',
-    addCustomer: 'வாடிக்கையாளர் சேர்க்க',
-    collectPending: 'பாக்கி வசூலிக்க',
-    freeTrial: '7-நாள் இலவச சோதனை',
-    plan: 'திட்டம்',
-    logout: 'வெளியேறு',
-    recentBills: 'சமீபத்திய பில்கள்',
-    lowStock: 'குறைந்த இருப்பு',
-    inStock: 'இருப்பில் உள்ளது',
-    daily: 'தினசரி',
-    weekly: 'வாராந்திர',
-    monthly: 'மாதாந்திர',
-    save: 'சேமி',
-    cancel: 'ரத்து செய்',
-    delete: 'நீக்கு',
-    edit: 'திருத்து',
-    subtotal: 'உப மொத்தம்',
-    discount: 'தள்ளுபடி',
-    grandTotal: 'மொத்த தொகை',
-    paid: 'செலுத்தப்பட்டது',
-    partial: 'பகுதி / நிலுவை',
-    voiceAssistant: 'ஸ்மார்ட் குரல் உதவியாளர்',
-    stockTransfer: 'இருப்பு மாற்றம்',
-    purchases: 'கொள்முதல்',
-    expenses: 'செலவுகள்',
-  },
-  hi: {
-    appName: 'स्मार्टबिल',
-    dashboard: 'डैशबोर्ड',
-    bills: 'बिल और चालान',
-    stock: 'उत्पाद और स्टॉक',
-    customers: 'ग्राहक',
-    payments: 'भुगतान',
-    reports: 'रिपोर्ट्स',
-    staff: 'स्टाफ और अनुमतियां',
-    extras: 'अतिरिक्त सुविधाएं',
-    settings: 'व्यापार सेटिंग्स',
-    more: 'अधिक',
-    totalSales: 'कुल बिक्री',
-    numBills: 'बिलों की संख्या',
-    amountReceived: 'प्राप्त राशि',
-    pendingAmount: 'बकाया राशि',
-    gstSummary: 'GST सारांश',
-    newBill: 'नया बिल (POS)',
-    invoiceHistory: 'चालान इतिहास',
-    scanBarcode: 'बारकोड स्कैन',
-    searchProduct: 'उत्पाद या बारकोड खोजें...',
-    selectCustomer: 'ग्राहक चुनें',
-    walkIn: 'सामान्य ग्राहक',
-    generateBill: 'बिल बनाएं और भुगतान करें',
-    cashReceived: 'नकद / प्राप्त राशि',
-    changeToReturn: 'लौटाने के लिए शेष राशि',
-    pendingDue: 'बकाया राशि',
-    loyaltyApplied: '20% रिपीट कस्टमर छूट लागू',
-    addProduct: 'उत्पाद जोड़ें',
-    addCustomer: 'ग्राहक जोड़ें',
-    collectPending: 'बकाया वसूलें',
-    freeTrial: '7-दिन निःशुल्क ट्रायल',
-    plan: 'प्लान',
-    logout: 'लॉग आउट',
-    recentBills: 'हाल के बिल',
-    lowStock: 'कम स्टॉक',
-    inStock: 'स्टॉक में',
-    daily: 'दैनिक',
-    weekly: 'साप्ताहिक',
-    monthly: 'मासिक',
-    save: 'सहेजें',
-    cancel: 'रद्द करें',
-    delete: 'हटाएं',
-    edit: 'संपादित करें',
-    subtotal: 'उप-योग',
-    discount: 'छूट',
-    grandTotal: 'कुल योग',
-    paid: 'भुगतान किया गया',
-    partial: 'आंशिक / बकाया',
-    voiceAssistant: 'स्मार्ट वॉयस असिस्टेंट',
-    stockTransfer: 'स्टॉक ट्रांसफर',
-    purchases: 'खरीद (पर्चेज)',
-    expenses: 'खर्च',
-  },
-  te: {
-    appName: 'స్మార్ట్‌బిల్',
-    dashboard: 'డాష్‌బోర్డ్',
-    bills: 'బిల్లులు & ఇన్‌వాయిస్‌లు',
-    stock: 'ఉత్పత్తులు & స్టాక్',
-    customers: 'కస్టమర్లు',
-    payments: 'చెల్లింపులు',
-    reports: 'నివేదికలు',
-    staff: 'సిబ్బంది & అనుమతులు',
-    extras: 'అదనపు ఫీచర్లు',
-    settings: 'వ్యాపార సెట్టింగ్‌లు',
-    more: 'మరిన్ని',
-    totalSales: 'మొత్తం అమ్మకాలు',
-    numBills: 'బిల్లుల సంఖ్య',
-    amountReceived: 'స్వీకరించిన మొత్తం',
-    pendingAmount: 'బకాయి మొత్తం',
-    gstSummary: 'GST సారాంశం',
-    newBill: 'కొత్త బిల్ (POS)',
-    invoiceHistory: 'ఇన్‌వాయిస్ చరిత్ర',
-    scanBarcode: 'బార్‌కోడ్ స్కాన్',
-    searchProduct: 'ఉత్పత్తి లేదా బార్‌కోడ్ వెతకండి...',
-    selectCustomer: 'కస్టమర్‌ను ఎంచుకోండి',
-    walkIn: 'సాధారణ కస్టమర్',
-    generateBill: 'బిల్ సృష్టించి చెల్లించండి',
-    cashReceived: 'స్వీకరించిన నగదు',
-    changeToReturn: 'తిరిగి ఇవ్వాల్సిన చిల్లర',
-    pendingDue: 'పెండింగ్ / బకాయి మొత్తం',
-    loyaltyApplied: '20% రిపీట్ కస్టమర్ తగ్గింపు',
-    addProduct: 'ఉత్పత్తిని జోడించు',
-    addCustomer: 'కస్టమర్‌ను జోడించు',
-    collectPending: 'బకాయి వసూలు',
-    freeTrial: '7-రోజుల ఉచిత ట్రయల్',
-    plan: 'ప్లాన్',
-    logout: 'లాగ్ అవుట్',
-    recentBills: 'ఇటీవలి బిల్లులు',
-    lowStock: 'తక్కువ స్టాక్',
-    inStock: 'స్టాక్‌లో ఉంది',
-    daily: 'రోజువారీ',
-    weekly: 'వారపు',
-    monthly: 'నెలవారీ',
-    save: 'సేవ్ చేయి',
-    cancel: 'రద్దు చేయి',
-    delete: 'తొలగించు',
-    edit: 'సవరించు',
-    subtotal: 'సబ్‌టోటల్',
-    discount: 'తగ్గింపు',
-    grandTotal: 'మొత్తం',
-    paid: 'చెల్లించబడింది',
-    partial: 'పాక్షికం / బకాయి',
-    voiceAssistant: 'స్మార్ట్ వాయిస్ అసిస్టెంట్',
-    stockTransfer: 'స్టాక్ బదిలీ',
-    purchases: 'కొనుగోళ్లు',
-    expenses: 'ఖర్చులు',
-  },
+// --- SUPABASE AUTH REST CLIENT (Real Email OTP Auth — Zero External Package Needed) ---
+const SUPABASE_URL = 'https://hydzdqlcvhwwkzuefqfg.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_6PbjSHUB_BPuuL4pzYLI9A_KasR7Nga';
+
+const supabaseAuthFetch = async (endpoint, body, accessToken) => {
+  const headers = {
+    'Content-Type': 'application/json',
+    apikey: SUPABASE_ANON_KEY
+  };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const res = await fetch(`${SUPABASE_URL}${endpoint}`, {
+    method: 'POST',
+    headers,
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (!res.ok) {
+    return {
+      data: null,
+      error: { message: data?.msg || data?.error_description || data?.message || 'Request failed. Please try again.' }
+    };
+  }
+  return { data, error: null };
 };
 
-// ============================================================================
-// 2. SEED DATA & CONSTANTS
-// ============================================================================
-const STORAGE_KEY = 'smartbill_state_v1';
+const supabase = {
+  auth: {
+    signUp: ({ email, password, options }) =>
+      supabaseAuthFetch('/auth/v1/signup', { email, password, data: options?.data || {} }),
+    verifyOtp: ({ email, token, type }) =>
+      supabaseAuthFetch('/auth/v1/verify', { email, token, type }),
+    resend: ({ type, email }) =>
+      supabaseAuthFetch('/auth/v1/resend', { type, email }),
+    signInWithPassword: ({ email, password }) =>
+      supabaseAuthFetch('/auth/v1/token?grant_type=password', { email, password }),
+    signOut: () => supabaseAuthFetch('/auth/v1/logout', null)
+  }
+};
+
+// --- SUPABASE POSTGRES REST CLIENT (Cloud Sync for Live Multi-Device Data) ---
+const supabaseDb = async (method, table, body = null, query = '', token = null) => {
+  if (!token) return { data: null, error: null };
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}${query}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token}`,
+        Prefer: 'return=representation'
+      },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (!res.ok) return { data: null, error: await res.text() };
+    const text = await res.text();
+    return { data: text ? JSON.parse(text) : null, error: null };
+  } catch (err) {
+    return { data: null, error: err?.message || 'Cloud sync failed' };
+  }
+};
+
+// --- RAZORPAY TEST / LIVE KEY (Replace with your key from dashboard.razorpay.com) ---
+const RAZORPAY_KEY_ID = 'rzp_test_SmartBillDemoKey';
+
+// --- TRANSLATIONS (English, Tamil, Hindi, Telugu) ---
+const TRANSLATIONS = {
+  en: {
+    brand: 'SmartBill',
+    tagline: 'One Billing Platform. Every Type of Business.',
+    dashboard: 'Dashboard',
+    billing: 'Invoices & Billing',
+    products: 'Products & Categories',
+    customers: 'Customers & Payments',
+    inventory: 'Inventory & Stock',
+    suppliers: 'Suppliers & Purchases',
+    expenses: 'Expenses',
+    reports: 'Reports & Analytics',
+    branches: 'Branches & Staff',
+    rewards: 'Smart Rewards',
+    aiAssistant: 'Smart AI Assistant',
+    subscription: 'Subscription & Plans',
+    settings: 'Business Settings',
+    todaySales: "Today's Sales",
+    totalSales: 'Total Sales',
+    invoicesIssued: 'Invoices Issued',
+    totalPurchases: 'Total Purchases',
+    totalExpenses: 'Total Expenses',
+    pendingPayments: 'Pending Payments',
+    availableStock: 'Available Stock Units',
+    lowStock: 'Low-Stock Items',
+    newInvoice: 'New Invoice',
+    addProduct: 'Add Product',
+    recordExpense: 'Record Expense',
+    readOnlyBanner: 'Read-Only Mode Active: Your free trial grace period has ended. Subscribe to resume creating or editing records.',
+    trialBadge: '7-Day Free Trial — 5 days left'
+  },
+  ta: {
+    brand: 'ஸ்மார்ட்பில்',
+    tagline: 'ஒரே பில்லிங் தளம். அனைத்து வகை வணிகங்களுக்கும்.',
+    dashboard: 'முகப்புப் பலகை',
+    billing: 'விலைப்பட்டியல் & பில்லிங்',
+    products: 'பொருட்கள் & வகைகள்',
+    customers: 'வாடிக்கையாளர்கள் & பணம்',
+    inventory: 'சரக்கு & இருப்பு',
+    suppliers: 'சப்ளையர்கள் & கொள்முதல்',
+    expenses: 'செலவுகள்',
+    reports: 'அறிக்கைகள்',
+    branches: 'கிளைகள் & பணியாளர்கள்',
+    rewards: 'ஸ்மார்ட் வெகுமதிகள்',
+    aiAssistant: 'ஸ்மார்ட் AI உதவியாளர்',
+    subscription: 'சந்தா திட்டங்கள்',
+    settings: 'வணிக அமைப்புகள்',
+    todaySales: 'இன்றைய விற்பனை',
+    totalSales: 'மொத்த விற்பனை',
+    invoicesIssued: 'வழங்கப்பட்ட பில்கள்',
+    totalPurchases: 'மொத்த கொள்முதல்',
+    totalExpenses: 'மொத்த செலவுகள்',
+    pendingPayments: 'நிலுவைத் தொகை',
+    availableStock: 'உள்ள இருப்பு',
+    lowStock: 'குறைந்த இருப்பு',
+    newInvoice: 'புதிய பில்',
+    addProduct: 'பொருள் சேர்',
+    recordExpense: 'செலவு பதிவு',
+    readOnlyBanner: 'படிக்க மட்டும் பயன்முறை: இலவச சோதனை காலம் முடிந்தது.',
+    trialBadge: '7-நாள் இலவச சோதனை — 5 நாட்கள் மீதம்'
+  },
+  hi: {
+    brand: 'स्मार्टबिल',
+    tagline: 'एक बिलिंग प्लेटफॉर्म। हर प्रकार का व्यवसाय।',
+    dashboard: 'डैशबोर्ड',
+    billing: 'इनवॉइस और बिलिंग',
+    products: 'उत्पाद और श्रेणियां',
+    customers: 'ग्राहक और भुगतान',
+    inventory: 'इन्वेंटरी और स्टॉक',
+    suppliers: 'आपूर्तिकर्ता और खरीद',
+    expenses: 'खर्च',
+    reports: 'रिपोर्ट और विश्लेषण',
+    branches: 'शाखाएं और स्टाफ',
+    rewards: 'स्मार्ट रिवार्ड्स',
+    aiAssistant: 'स्मार्ट AI सहायक',
+    subscription: 'सदस्यता योजनाएं',
+    settings: 'व्यवसाय सेटिंग्स',
+    todaySales: 'आज की बिक्री',
+    totalSales: 'कुल बिक्री',
+    invoicesIssued: 'जारी इनवॉइस',
+    totalPurchases: 'कुल खरीद',
+    totalExpenses: 'कुल खर्च',
+    pendingPayments: 'बकाया भुगतान',
+    availableStock: 'उपलब्ध स्टॉक',
+    lowStock: 'कम स्टॉक उत्पाद',
+    newInvoice: 'नया बिल',
+    addProduct: 'उत्पाद जोड़ें',
+    recordExpense: 'खर्च दर्ज करें',
+    readOnlyBanner: 'रीड-ओनली मोड: आपका निःशुल्क परीक्षण समाप्त हो गया है।',
+    trialBadge: '7-दिन का निःशुल्क परीक्षण — 5 दिन शेष'
+  },
+  te: {
+    brand: 'స్మార్ట్‌బిల్',
+    tagline: 'ఒక బిల్లింగ్ ప్లాట్‌ఫారమ్. ప్రతి వ్యాపారానికి.',
+    dashboard: 'డ్యాష్‌బోర్డ్',
+    billing: 'ఇన్‌వాయిస్ & బిల్లింగ్',
+    products: 'ఉత్పత్తులు & వర్గాలు',
+    customers: 'కస్టమర్లు & చెల్లింపులు',
+    inventory: 'ఇన్వెంటరీ & స్టాక్',
+    suppliers: 'సప్లయర్లు & కొనుగోళ్లు',
+    expenses: 'ఖర్చులు',
+    reports: 'నివేదికలు',
+    branches: 'శాఖలు & సిబ్బంది',
+    rewards: 'స్మార్ట్ రివార్డ్స్',
+    aiAssistant: 'స్మార్ట్ AI అసిస్టెంట్',
+    subscription: 'సబ్‌స్క్రిప్షన్ ప్లాన్‌లు',
+    settings: 'వ్యాపార సెట్టింగ్‌లు',
+    todaySales: 'నేటి అమ్మకాలు',
+    totalSales: 'మొత్తం అమ్మకాలు',
+    invoicesIssued: 'జారీ చేసిన బిల్లులు',
+    totalPurchases: 'మొత్తం కొనుగోళ్లు',
+    totalExpenses: 'మొత్తం ఖర్చులు',
+    pendingPayments: 'బకాయి చెల్లింపులు',
+    availableStock: 'అందుబాటులో ఉన్న స్టాక్',
+    lowStock: 'తక్కువ స్టాక్ వస్తువులు',
+    newInvoice: 'కొత్త బిల్',
+    addProduct: 'ఉత్పత్తిని జోడించండి',
+    recordExpense: 'ఖర్చు నమోదు',
+    readOnlyBanner: 'రీడ్-ఓన్లీ మోడ్: మీ ఉచిత ట్రయల్ గడువు ముగిసింది.',
+    trialBadge: '7-రోజుల ఉచిత ట్రయల్ — 5 రోజులు మిగిలి ఉన్నాయి'
+  }
+};
+
+// --- RBAC PERMISSIONS ---
+const ROLE_PERMISSIONS = {
+  Owner: ['dashboard', 'billing', 'products', 'customers', 'inventory', 'suppliers', 'expenses', 'reports', 'branches', 'rewards', 'aiAssistant', 'subscription', 'settings'],
+  Manager: ['dashboard', 'billing', 'products', 'customers', 'inventory', 'suppliers', 'expenses', 'reports', 'rewards', 'aiAssistant'],
+  'Billing Staff': ['dashboard', 'billing', 'customers', 'products', 'rewards', 'aiAssistant'],
+  'Accountant/CA': ['dashboard', 'billing', 'customers', 'suppliers', 'expenses', 'reports', 'aiAssistant']
+};
+
+// --- INITIAL CLEAN SLATE DATA ---
+const STORAGE_KEY = 'smartbill_clean_v1';
+
+const DEFAULT_BUSINESS = {
+  name: 'My Business',
+  type: 'Supermarket',
+  owner: 'Demo User',
+  gstin: '',
+  phone: '',
+  email: '',
+  address: '',
+  city: '',
+  state: 'Tamil Nadu',
+  pin: '',
+  financialYear: '2026-27',
+  invoicePrefix: 'SB/2026-27/',
+  language: 'en'
+};
+
+const DEFAULT_BRANCHES = [
+  { id: 'br-1', name: 'Main Branch', address: '', gstin: '', phone: '', manager: 'Owner', staffCount: 1 }
+];
+
+const CATEGORIES = ['Groceries', 'Dairy', 'Fresh Produce', 'Snacks & Beverages', 'Household'];
+
+const INITIAL_PRODUCTS = [];
+const INITIAL_CUSTOMERS = [];
+const INITIAL_SUPPLIERS = [];
+
+const todayStr = '2026-12-17';
+
+const INITIAL_INVOICES = [];
+const INITIAL_PURCHASES = [];
+const INITIAL_EXPENSES = [];
+const INITIAL_REWARDS = [];
+const INITIAL_STAFF = [];
+const INITIAL_MOVEMENTS = [];
+const INITIAL_NOTIFICATIONS = [];
+const INITIAL_AUDITS = [];
 
 const SUBSCRIPTION_PLANS = [
   {
-    id: 'single',
-    name: 'Single Shop',
-    monthlyPrice: 199,
-    yearlyPrice: 1999,
-    color: 'slate',
-    badge: 'Starter',
-    reportsAllowed: ['daily'],
-    features: [
-      'Core POS Billing & Barcode Scan',
-      'Grams / Weight Item Calculator',
-      'Daily Analytic Reports',
-      '1 Branch / Location',
-      'Up to 1 Staff Account',
-    ],
+    id: 'starter',
+    name: 'Starter',
+    tagline: 'Best for single retail shops',
+    monthly: 499,
+    annual: 399,
+    features: ['1 Business & 1 Branch', 'Up to 2 Staff Users', 'Unlimited GST Invoices & PDF', 'Basic Inventory & Low-Stock Alerts', 'Customer Ledger & Payments', 'Email Support']
   },
   {
     id: 'growth',
-    name: 'Growth Plan',
-    monthlyPrice: 399,
-    yearlyPrice: 3999,
-    color: 'emerald',
-    badge: 'Most Popular',
-    reportsAllowed: ['daily', 'weekly'],
-    features: [
-      'Everything in Single Shop',
-      'Daily & Weekly Analytic Reports',
-      '7-Day Streak 20% Loyalty Auto-Discount',
-      'Multi-Staff & Role Permissions',
-      'WhatsApp/Receipt Preview',
-    ],
+    name: 'Growth',
+    tagline: 'Most Popular for Supermarkets',
+    monthly: 999,
+    annual: 799,
+    popular: true,
+    features: ['Up to 3 Branches', 'Up to 10 Staff Users (RBAC)', 'Smart AI Assistant & Voice Commands', 'Smart Rewards Loyalty Engine', 'Branch-to-Branch Stock Transfers', 'WhatsApp & SMS Alerts Ready']
   },
   {
-    id: 'business',
-    name: 'Business Plan',
-    monthlyPrice: 699,
-    yearlyPrice: 6999,
-    color: 'indigo',
-    badge: 'Full Power',
-    reportsAllowed: ['daily', 'weekly', 'monthly'],
-    features: [
-      'Everything in Growth Plan',
-      'Daily, Weekly & Monthly Reports',
-      'Multi-Branch Stock Transfers',
-      'Purchases, Expenses & Smart Voice Assistant',
-      'Unlimited Staff & Priority Backup',
-    ],
-  },
+    id: 'enterprise',
+    name: 'Enterprise',
+    tagline: 'For growing chains & wholesalers',
+    monthly: 1999,
+    annual: 1599,
+    features: ['Unlimited Businesses & Branches', 'Unlimited Staff & Custom Roles', 'Priority AI & Multilingual Voice', 'Advanced Profit & GST Filing Reports', 'Full Audit Trail & API Access', 'Dedicated Onboarding Manager']
+  }
 ];
 
-const getPastDateStr = (daysAgo) => {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  return d.toISOString().split('T')[0];
+const SALES_TREND_DATA = [
+  { day: '11 Dec', sales: 18400, expenses: 2100 },
+  { day: '12 Dec', sales: 22100, expenses: 3200 },
+  { day: '13 Dec', sales: 19800, expenses: 1500 },
+  { day: '14 Dec', sales: 26500, expenses: 4200 },
+  { day: '15 Dec', sales: 24300, expenses: 1800 },
+  { day: '16 Dec', sales: 28900, expenses: 1850 },
+  { day: '17 Dec', sales: 31200, expenses: 950 }
+];
+
+const PIE_COLORS = ['#059669', '#0ea5e9', '#f59e0b', '#8b5cf6', '#f43f5e'];
+
+const formatINR = (num) => {
+  const n = Number(num) || 0;
+  return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 };
 
-const SEED_PRODUCTS = [
-  {
-    id: 'p1',
-    name: 'Basmati Rice (Premium)',
-    barcode: '8901058001',
-    category: 'Grains & Staples',
-    unitType: 'weight', // weight = priced per kg, billed in grams
-    price: 120, // ₹120 per kg
-    gst: 5,
-    stock: 45.5, // in kg
-  },
-  {
-    id: 'p2',
-    name: 'Toor Dal (Grade A)',
-    barcode: '8901058002',
-    category: 'Grains & Staples',
-    unitType: 'weight',
-    price: 160,
-    gst: 5,
-    stock: 22.0,
-  },
-  {
-    id: 'p3',
-    name: 'Sugar (Refined)',
-    barcode: '8901058003',
-    category: 'Essentials',
-    unitType: 'weight',
-    price: 48,
-    gst: 5,
-    stock: 6.5, // Low stock example
-  },
-  {
-    id: 'p4',
-    name: 'Sunflower Oil 1L',
-    barcode: '8901058004',
-    category: 'Oils',
-    unitType: 'unit',
-    price: 145,
-    gst: 5,
-    stock: 34,
-  },
-  {
-    id: 'p5',
-    name: 'Milk Packet 500ml',
-    barcode: '8901058005',
-    category: 'Dairy',
-    unitType: 'unit',
-    price: 28,
-    gst: 0,
-    stock: 18,
-  },
-  {
-    id: 'p6',
-    name: 'Tea Powder 250g',
-    barcode: '8901058006',
-    category: 'Beverages',
-    unitType: 'unit',
-    price: 110,
-    gst: 5,
-    stock: 4, // Low stock example
-  },
-];
-
-// Seed customer "Karthik" with a 7-day continuous purchase streak on p1 (Basmati Rice)
-const SEED_CUSTOMERS = [
-  {
-    id: 'c1',
-    name: 'Karthik',
-    phone: '9840112233',
-    totalSpend: 1840,
-    pendingDue: 0,
-    purchaseHistory: {
-      p1: [1, 2, 3, 4, 5, 6, 7].map((d) => getPastDateStr(d)), // 7 continuous days!
-    },
-  },
-  {
-    id: 'c2',
-    name: 'Lakshmi Narayanan',
-    phone: '9840445566',
-    totalSpend: 920,
-    pendingDue: 140,
-    purchaseHistory: {
-      p4: [getPastDateStr(1), getPastDateStr(3)],
-    },
-  },
-  {
-    id: 'c3',
-    name: 'Ramesh Kumar',
-    phone: '9840778899',
-    totalSpend: 560,
-    pendingDue: 0,
-    purchaseHistory: {
-      p5: [getPastDateStr(1), getPastDateStr(2)],
-    },
-  },
-];
-
-const SEED_INVOICES = [
-  {
-    id: 'INV-1001',
-    date: getPastDateStr(0),
-    time: '10:15 AM',
-    customerId: 'c1',
-    customerName: 'Karthik',
-    items: [
-      { productId: 'p4', name: 'Sunflower Oil 1L', unitType: 'unit', qty: 2, unitLabel: '2 pcs', price: 145, lineTotal: 290, gst: 5, discountAmt: 0 },
-    ],
-    subtotal: 290,
-    discountTotal: 0,
-    gstTotal: 14.5,
-    grandTotal: 304.5,
-    amountPaid: 304.5,
-    changeReturned: 0,
-    pendingDue: 0,
-    paymentMode: 'UPI',
-    status: 'Paid',
-  },
-  {
-    id: 'INV-1002',
-    date: getPastDateStr(0),
-    time: '11:40 AM',
-    customerId: 'c2',
-    customerName: 'Lakshmi Narayanan',
-    items: [
-      { productId: 'p2', name: 'Toor Dal (Grade A)', unitType: 'weight', qty: 1000, unitLabel: '1000g', price: 160, lineTotal: 160, gst: 5, discountAmt: 0 },
-      { productId: 'p1', name: 'Basmati Rice (Premium)', unitType: 'weight', qty: 1000, unitLabel: '1000g', price: 120, lineTotal: 120, gst: 5, discountAmt: 0 },
-    ],
-    subtotal: 280,
-    discountTotal: 0,
-    gstTotal: 14,
-    grandTotal: 294,
-    amountPaid: 154,
-    changeReturned: 0,
-    pendingDue: 140,
-    paymentMode: 'Cash',
-    status: 'Partial',
-  },
-];
-
-const SEED_PAYMENTS = [
-  { id: 'PAY-1', invoiceId: 'INV-1001', customerName: 'Karthik', date: getPastDateStr(0), amount: 304.5, mode: 'UPI', note: 'Bill Payment' },
-  { id: 'PAY-2', invoiceId: 'INV-1002', customerName: 'Lakshmi Narayanan', date: getPastDateStr(0), amount: 154, mode: 'Cash', note: 'Partial Payment' },
-];
-
-const SEED_STAFF = [
-  {
-    id: 's1',
-    name: 'Suresh (Cashier)',
-    role: 'Cashier',
-    phone: '9840990011',
-    permissions: { billing: true, stockEdit: false, reports: false, discounts: false, settings: false },
-  },
-  {
-    id: 's2',
-    name: 'Priya (Manager)',
-    role: 'Store Manager',
-    phone: '9840990022',
-    permissions: { billing: true, stockEdit: true, reports: true, discounts: true, settings: false },
-  },
-];
-
-const SEED_BRANCHES = [
-  { id: 'b1', name: 'Main Branch - T. Nagar', location: 'Chennai, TN' },
-  { id: 'b2', name: 'Branch 2 - Adyar', location: 'Chennai, TN' },
-];
-
-const DEFAULT_STATE = {
-  isAuthenticated: false,
-  user: {
-    ownerName: 'Arjun Selvam',
-    email: 'arjun@smartbill.in',
-    phone: '9840123456',
-    shopName: 'Sri Murugan Super Mart',
-    gstin: '33ABCDE1234F1Z5',
-    upiId: 'smartbill@upi',
-    defaultGst: 5,
-    address: '42, Pondy Bazaar, T. Nagar, Chennai',
-  },
-  subscription: {
-    selected: false,
-    planId: null, // 'single' | 'growth' | 'business' | 'trial'
-    billingCycle: 'monthly', // 'monthly' | 'yearly'
-    trialStartDate: null,
-  },
-  lang: 'en',
-  products: SEED_PRODUCTS,
-  customers: SEED_CUSTOMERS,
-  invoices: SEED_INVOICES,
-  payments: SEED_PAYMENTS,
-  staff: SEED_STAFF,
-  branches: SEED_BRANCHES,
-  transfers: [
-    { id: 'TR-1', date: getPastDateStr(1), productName: 'Sunflower Oil 1L', qty: '5 pcs', from: 'Main Branch - T. Nagar', to: 'Branch 2 - Adyar' },
-  ],
-  purchases: [
-    { id: 'PO-1', date: getPastDateStr(2), supplier: 'Chennai Agro Mills', productName: 'Basmati Rice (Premium)', qty: '25 kg', cost: 2600 },
-  ],
-  expenses: [
-    { id: 'EXP-1', date: getPastDateStr(0), category: 'Electricity', amount: 1200, note: 'EB Bill' },
-    { id: 'EXP-2', date: getPastDateStr(1), category: 'Delivery', amount: 350, note: 'Auto transport' },
-  ],
+const loadStoredState = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 };
 
-// Format INR currency
-const fmt = (num) =>
-  `₹${Number(num || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-
-// Check if a customer has previously bought this specific product (discount on next visit)
-const hasSevenDayStreak = (customer, productId) => {
-  if (!customer || !customer.purchaseHistory || !customer.purchaseHistory[productId]) return false;
-  return customer.purchaseHistory[productId].length > 0;
-};
-
-// ============================================================================
-// 3. MAIN APP COMPONENT
-// ============================================================================
 export default function App() {
-  const [state, setState] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        return { ...DEFAULT_STATE, ...JSON.parse(saved) };
-      }
-    } catch (e) {
-      console.error('Failed to load state:', e);
-    }
-    return DEFAULT_STATE;
+  const saved = useMemo(() => loadStoredState(), []);
+
+  // --- ONBOARDING FLOW STATE ---
+  const [onboardingStep, setOnboardingStep] = useState(saved?.onboardingStep || 'auth');
+  const [authTab, setAuthTab] = useState('login');
+  const [currentUser, setCurrentUser] = useState(saved?.currentUser || null);
+  const [sessionToken, setSessionToken] = useState(saved?.sessionToken || null);
+  const [cloudBusinessId, setCloudBusinessId] = useState(saved?.cloudBusinessId || null);
+  const [registeredUsers, setRegisteredUsers] = useState(saved?.registeredUsers || []);
+  const [pendingVerifyEmail, setPendingVerifyEmail] = useState('');
+  const [emailVerifiedNotice, setEmailVerifiedNotice] = useState(false);
+
+  // OTP state
+  const [otpInput, setOtpInput] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+
+  // Auth form state
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [regForm, setRegForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+    confirmPassword: ''
+  });
+  const [authError, setAuthError] = useState('');
+  const [unverifiedAttemptEmail, setUnverifiedAttemptEmail] = useState('');
+
+  // Business Setup form state
+  const [setupBusiness, setSetupBusiness] = useState({
+    name: '',
+    type: 'Supermarket',
+    branchName: 'Main Branch',
+    address: '',
+    state: 'Tamil Nadu',
+    pin: '',
+    phone: '',
+    email: '',
+    gstin: '',
+    financialYear: '2026-27',
+    language: 'en'
   });
 
-  // UI Navigation State
-  const [activeTab, setActiveTab] = useState('dashboard'); // dashboard | bills | stock | customers | payments | reports | staff | extras | settings | subscription
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  // --- GLOBAL APP STATE ---
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [lang, setLang] = useState(saved?.lang || 'en');
+  const [role, setRole] = useState(saved?.role || 'Owner');
+  const [activeBranchId, setActiveBranchId] = useState(saved?.activeBranchId || 'br-1');
+  const [business, setBusiness] = useState(saved?.business || DEFAULT_BUSINESS);
+  const [branches, setBranches] = useState(saved?.branches || DEFAULT_BRANCHES);
+  const [products, setProducts] = useState(saved?.products || INITIAL_PRODUCTS);
+  const [customers, setCustomers] = useState(saved?.customers || INITIAL_CUSTOMERS);
+  const [suppliers, setSuppliers] = useState(saved?.suppliers || INITIAL_SUPPLIERS);
+  const [invoices, setInvoices] = useState(saved?.invoices || INITIAL_INVOICES);
+  const [purchases, setPurchases] = useState(saved?.purchases || INITIAL_PURCHASES);
+  const [expenses, setExpenses] = useState(saved?.expenses || INITIAL_EXPENSES);
+  const [rewards, setRewards] = useState(saved?.rewards || INITIAL_REWARDS);
+  const [staff, setStaff] = useState(saved?.staff || INITIAL_STAFF);
+  const [movements, setMovements] = useState(saved?.movements || INITIAL_MOVEMENTS);
+  const [notifications, setNotifications] = useState(saved?.notifications || INITIAL_NOTIFICATIONS);
+  const [audits, setAudits] = useState(saved?.audits || INITIAL_AUDITS);
+  const [invoiceSeq, setInvoiceSeq] = useState(saved?.invoiceSeq || 1);
+
+  // Subscription state
+  const [subPlan, setSubPlan] = useState(saved?.subPlan || 'trial');
+  const [billingCycle, setBillingCycle] = useState('monthly');
+  const [readOnlyMode, setReadOnlyMode] = useState(saved?.readOnlyMode || false);
+  const [checkoutPlan, setCheckoutPlan] = useState(null);
+
+  // UI & Modal state
   const [toast, setToast] = useState(null);
-  const [voicePaymentIntent, setVoicePaymentIntent] = useState(null); // { mode: 'Cash'|'UPI'|'Card', openModal: boolean, ts: number }
+  const [dateFilter, setDateFilter] = useState('all');
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [showProductModal, setShowProductModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+  const [previewInvoice, setPreviewInvoice] = useState(null);
+  const [paymentModalInv, setPaymentModalInv] = useState(null);
+  const [ledgerCustomer, setLedgerCustomer] = useState(null);
+  const [showExpenseModal, setShowExpenseModal] = useState(false);
+  const [showAdjustModal, setShowAdjustModal] = useState(null);
+  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [showPurchaseModal, setShowPurchaseModal] = useState(false);
+  const [showCustomerModal, setShowCustomerModal] = useState(false);
+  const [showStaffModal, setShowStaffModal] = useState(false);
+  const [showBranchModal, setShowBranchModal] = useState(false);
+  const [showRewardModal, setShowRewardModal] = useState(false);
 
-  // Persist to localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      console.error('Failed to save state:', e);
-    }
-  }, [state]);
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
+  const allowedTabs = ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS.Owner;
+  const activeBranch = branches.find((b) => b.id === activeBranchId) || branches[0];
 
-  const showToast = (msg, type = 'success') => {
+  const notify = (msg, type = 'success') => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3200);
   };
 
-  const t = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
-
-  // Derived Subscription Helpers
-  const activePlan = useMemo(() => {
-    if (state.subscription.planId === 'trial') {
-      const start = state.subscription.trialStartDate ? new Date(state.subscription.trialStartDate) : new Date();
-      const diffDays = Math.floor((Date.now() - start.getTime()) / (1000 * 60 * 60 * 24));
-      const daysLeft = Math.max(0, 7 - diffDays);
-      return {
-        id: 'trial',
-        name: `Free Trial (${daysLeft}d left)`,
-        reportsAllowed: ['daily', 'weekly', 'monthly'],
-        isTrial: true,
-        daysLeft,
-      };
-    }
-    return SUBSCRIPTION_PLANS.find((p) => p.id === state.subscription.planId) || null;
-  }, [state.subscription]);
-
-  // Helper to update state cleanly
-  const updateState = (partial) => setState((prev) => ({ ...prev, ...partial }));
-
-  // Handle Reset Data
-  const handleResetData = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setState(DEFAULT_STATE);
-    showToast('All data reset to demo defaults.');
+  const addNotification = (title, msg, type = 'info') => {
+    setNotifications((prev) => [{ id: `n-${Date.now()}`, title, msg, type, time: 'Just now', read: false }, ...prev]);
   };
 
-  // Screen Routing: Auth -> Subscription -> Main App
-  if (!state.isAuthenticated) {
-    return (
-      <AuthScreen
-        onLogin={(ownerData) => {
-          updateState({
-            isAuthenticated: true,
-            user: ownerData ? { ...state.user, ...ownerData } : state.user,
-          });
-          setActiveTab('subscription');
-        }}
-        lang={state.lang}
-        onLangChange={(lang) => updateState({ lang })}
-      />
-    );
-  }
+  const addAudit = (action) => {
+    const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    setAudits((prev) => [{ id: `a-${Date.now()}`, timestamp: now, user: role, action }, ...prev]);
+  };
 
-  if (!state.subscription.selected || activeTab === 'subscription') {
-    return (
-      <SubscriptionScreen
-        subscription={state.subscription}
-        onSelectPlan={(planId, billingCycle) => {
-          updateState({
-            subscription: {
-              selected: true,
-              planId,
-              billingCycle,
-              trialStartDate: planId === 'trial' ? new Date().toISOString() : state.subscription.trialStartDate,
-            },
-          });
-          setActiveTab('dashboard');
-          showToast(
-            planId === 'trial'
-              ? '7-Day Free Trial activated! All features unlocked.'
-              : `${SUBSCRIPTION_PLANS.find((p) => p.id === planId)?.name} activated!`
-          );
-        }}
-        onBack={state.subscription.selected ? () => setActiveTab('dashboard') : null}
-        t={t}
-      />
-    );
-  }
+  // Persist all user-entered data to localStorage
+  useEffect(() => {
+    try {
+      const payload = {
+        onboardingStep,
+        currentUser,
+        sessionToken,
+        cloudBusinessId,
+        registeredUsers,
+        lang,
+        role,
+        activeBranchId,
+        business,
+        branches,
+        products,
+        customers,
+        suppliers,
+        invoices,
+        purchases,
+        expenses,
+        rewards,
+        staff,
+        movements,
+        notifications,
+        audits,
+        invoiceSeq,
+        subPlan,
+        readOnlyMode
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [
+    onboardingStep,
+    currentUser,
+    sessionToken,
+    cloudBusinessId,
+    registeredUsers,
+    lang,
+    role,
+    activeBranchId,
+    business,
+    branches,
+    products,
+    customers,
+    suppliers,
+    invoices,
+    purchases,
+    expenses,
+    rewards,
+    staff,
+    movements,
+    notifications,
+    audits,
+    invoiceSeq,
+    subPlan,
+    readOnlyMode
+  ]);
 
-  // Navigation Items
+  // --- ONBOARDING HANDLERS (REAL SUPABASE 6-DIGIT EMAIL OTP) ---
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    setUnverifiedAttemptEmail('');
+    const email = loginEmail.trim().toLowerCase();
+    if (!email || !loginPassword) {
+      setAuthError('Please enter both your email address and password.');
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password: loginPassword
+      });
+
+      if (error) {
+        if (error.message?.toLowerCase().includes('email not confirmed')) {
+          setUnverifiedAttemptEmail(email);
+          setAuthError('Email not verified. Please enter the 6-digit OTP sent to your email before logging in.');
+        } else {
+          setAuthError(error.message || 'Invalid email or password.');
+        }
+        return;
+      }
+
+      const user = data?.user;
+      if (!user || !user.email_confirmed_at) {
+        setUnverifiedAttemptEmail(email);
+        setAuthError('Email not verified. Please verify your email with the 6-digit OTP first.');
+        return;
+      }
+
+      const fullName = user.user_metadata?.name || email.split('@')[0];
+      const phone = user.user_metadata?.phone || '';
+      const existingLocal = registeredUsers.find((u) => u.email.toLowerCase() === email);
+      const token = data?.access_token || null;
+      if (token) {
+        setSessionToken(token);
+        const bizRes = await supabaseDb('GET', 'businesses', null, `?owner_id=eq.${user.id}&limit=1`, token);
+        const cloudBiz = bizRes?.data?.[0];
+        if (cloudBiz) {
+          setCloudBusinessId(cloudBiz.id);
+          setBusiness((prev) => ({
+            ...prev,
+            name: cloudBiz.name,
+            type: cloudBiz.type,
+            owner: cloudBiz.owner_name || fullName,
+            gstin: cloudBiz.gstin || '',
+            phone: cloudBiz.phone || phone,
+            email: cloudBiz.email || user.email,
+            address: cloudBiz.address || '',
+            state: cloudBiz.state || 'Tamil Nadu',
+            pin: cloudBiz.pin || '',
+            financialYear: cloudBiz.financial_year || '2026-27',
+            invoicePrefix: cloudBiz.invoice_prefix || 'SB/2026-27/'
+          }));
+          const prodRes = await supabaseDb('GET', 'products', null, `?business_id=eq.${cloudBiz.id}`, token);
+          if (Array.isArray(prodRes?.data)) {
+            setProducts(prodRes.data.map((p) => ({
+              id: p.id,
+              name: p.name,
+              sku: p.sku || '',
+              barcode: p.barcode || '',
+              category: p.category || 'Groceries',
+              sellingPrice: Number(p.selling_price) || 0,
+              purchasePrice: Number(p.purchase_price) || 0,
+              gstRate: Number(p.gst_rate) || 0,
+              hsn: p.hsn || '',
+              unit: p.unit || 'pack',
+              stock: p.stock || { [activeBranchId]: 0 },
+              minStock: Number(p.min_stock) || 5
+            })));
+          }
+          const [custRes, invRes, expRes, supRes] = await Promise.all([
+            supabaseDb('GET', 'customers', null, `?business_id=eq.${cloudBiz.id}`, token),
+            supabaseDb('GET', 'invoices', null, `?business_id=eq.${cloudBiz.id}`, token),
+            supabaseDb('GET', 'expenses', null, `?business_id=eq.${cloudBiz.id}`, token),
+            supabaseDb('GET', 'suppliers', null, `?business_id=eq.${cloudBiz.id}`, token)
+          ]);
+          if (Array.isArray(custRes?.data)) {
+            setCustomers(custRes.data.map((c) => ({
+              id: c.id,
+              name: c.name,
+              phone: c.phone || '',
+              email: c.email || '',
+              address: c.address || '',
+              gstin: c.gstin || '',
+              totalPurchases: Number(c.total_purchases) || 0,
+              totalPaid: Number(c.total_paid) || 0,
+              rewardsEarned: Number(c.rewards_earned) || 0
+            })));
+          }
+          if (Array.isArray(invRes?.data)) {
+            setInvoices(invRes.data.map((i) => ({
+              id: i.id,
+              invoiceNo: i.invoice_no,
+              date: i.date,
+              branchId: i.branch_id || activeBranchId,
+              customerId: i.customer_id || '',
+              customerName: i.customer_name || 'Walk-in Customer',
+              isIgst: !!i.is_igst,
+              items: i.items || [],
+              discount: Number(i.discount) || 0,
+              rewardApplied: !!i.reward_applied,
+              taxableAmount: Number(i.taxable_amount) || 0,
+              cgst: Number(i.cgst) || 0,
+              sgst: Number(i.sgst) || 0,
+              igst: Number(i.igst) || 0,
+              total: Number(i.total) || 0,
+              amountPaid: Number(i.amount_paid) || 0,
+              status: i.status || 'Issued',
+              paymentStatus: i.payment_status || 'Unpaid',
+              payments: i.payments || []
+            })));
+          }
+          if (Array.isArray(expRes?.data)) {
+            setExpenses(expRes.data.map((e) => ({
+              id: e.id,
+              date: e.date,
+              category: e.category || 'Other',
+              amount: Number(e.amount) || 0,
+              description: e.description || '',
+              ref: e.ref || ''
+            })));
+          }
+          if (Array.isArray(supRes?.data)) {
+            setSuppliers(supRes.data.map((s) => ({
+              id: s.id,
+              name: s.name,
+              phone: s.phone || '',
+              email: s.email || '',
+              gstin: s.gstin || '',
+              totalPurchased: Number(s.total_purchased) || 0,
+              payable: Number(s.payable) || 0
+            })));
+          }
+        }
+      }
+
+      setCurrentUser({ id: user.id, name: fullName, email: user.email, phone, verified: true });
+      setOnboardingStep(existingLocal?.businessSetupComplete || cloudBusinessId ? 'app' : 'business');
+      notify(`Welcome back, ${fullName}!`);
+    } catch (err) {
+      setAuthError(err?.message || 'Unable to log in right now. Please try again.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    setUnverifiedAttemptEmail('');
+    const email = regForm.email.trim().toLowerCase();
+    if (!regForm.name.trim() || !email || !regForm.phone.trim() || !regForm.password) {
+      setAuthError('Please fill in all required fields.');
+      return;
+    }
+    if (regForm.password !== regForm.confirmPassword) {
+      setAuthError('Passwords do not match.');
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password: regForm.password,
+        options: {
+          data: {
+            name: regForm.name.trim(),
+            phone: regForm.phone.trim()
+          }
+        }
+      });
+
+      if (error) {
+        setAuthError(error.message || 'Could not create account. Please try again.');
+        return;
+      }
+
+      if (data?.user && data.user.identities && data.user.identities.length === 0) {
+        setAuthError('An account with this email already exists. Please log in.');
+        return;
+      }
+
+      setPendingVerifyEmail(email);
+      setOtpInput('');
+      setOtpError('');
+      setEmailVerifiedNotice(false);
+      setOnboardingStep('verify-email');
+      notify(`Real 6-digit OTP sent to ${email}. Check your inbox & spam folder!`);
+    } catch (err) {
+      setAuthError(err?.message || 'Registration failed. Please try again.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleVerifyOtpSubmit = async (e) => {
+    e.preventDefault();
+    setOtpError('');
+    const targetEmail = pendingVerifyEmail.toLowerCase();
+    const entered = otpInput.trim();
+    if (entered.length < 6 || entered.length > 8) {
+      setOtpError('Please enter the complete 6 to 8-digit OTP from your email.');
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: targetEmail,
+        token: entered,
+        type: 'signup'
+      });
+
+      if (error) {
+        setOtpError(error.message || 'Invalid or expired OTP. Please click "Resend New OTP" and enter the latest code.');
+        return;
+      }
+
+      const user = data?.user;
+      const fullName = user?.user_metadata?.name || regForm.name.trim() || targetEmail.split('@')[0];
+      const phone = user?.user_metadata?.phone || regForm.phone.trim() || '';
+      if (data?.access_token) setSessionToken(data.access_token);
+
+      setRegisteredUsers((prev) => {
+        const exists = prev.some((u) => u.email.toLowerCase() === targetEmail);
+        if (exists) {
+          return prev.map((u) => (u.email.toLowerCase() === targetEmail ? { ...u, verified: true } : u));
+        }
+        return [...prev, { name: fullName, email: targetEmail, phone, verified: true, businessSetupComplete: false }];
+      });
+
+      setCurrentUser({ id: user?.id || null, name: fullName, email: targetEmail, phone, verified: true });
+      setSetupBusiness((prev) => ({
+        ...prev,
+        owner: fullName,
+        email: targetEmail,
+        phone
+      }));
+      setEmailVerifiedNotice(true);
+      setUnverifiedAttemptEmail('');
+      setAuthError('');
+      setOtpInput('');
+      setOtpError('');
+      setOnboardingStep('business');
+      notify('OTP verified! Your email is now authorized.');
+    } catch (err) {
+      setOtpError(err?.message || 'Verification failed. Please try again.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setOtpError('');
+    if (!pendingVerifyEmail) return;
+    setAuthLoading(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: pendingVerifyEmail.toLowerCase()
+      });
+      if (error) {
+        setOtpError(error.message || 'Could not resend OTP. Please try again in a moment.');
+      } else {
+        notify(`A fresh OTP has been sent to ${pendingVerifyEmail}`);
+      }
+    } catch (err) {
+      setOtpError(err?.message || 'Failed to resend OTP.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleDemoQuickLogin = () => {
+    setCurrentUser({ id: 'demo-user', name: 'Demo Owner', email: 'demo@smartbill.in', phone: '+91 98401 00000', verified: true });
+    setOnboardingStep('app');
+    notify('Entered Demo Clean Slate Workspace!');
+  };
+
+  const handleBusinessSetupSubmit = async (e) => {
+    e.preventDefault();
+    setBusiness((prev) => ({
+      ...prev,
+      ...setupBusiness,
+      owner: currentUser?.name || prev.owner
+    }));
+    if (setupBusiness.branchName?.trim()) {
+      setBranches((prev) =>
+        prev.map((b, i) => (i === 0 ? { ...b, name: setupBusiness.branchName.trim(), address: setupBusiness.address, gstin: setupBusiness.gstin, phone: setupBusiness.phone, manager: currentUser?.name || 'Owner' } : b))
+      );
+    }
+    if (sessionToken && currentUser?.id) {
+      const { data: createdBiz } = await supabaseDb(
+        'POST',
+        'businesses',
+        {
+          owner_id: currentUser.id,
+          name: setupBusiness.name,
+          type: setupBusiness.type,
+          owner_name: currentUser.name || '',
+          gstin: setupBusiness.gstin || '',
+          phone: setupBusiness.phone || '',
+          email: setupBusiness.email || currentUser.email || '',
+          address: setupBusiness.address || '',
+          state: setupBusiness.state || 'Tamil Nadu',
+          pin: setupBusiness.pin || '',
+          financial_year: setupBusiness.financialYear || '2026-27',
+          language: setupBusiness.language || 'en'
+        },
+        '',
+        sessionToken
+      );
+      if (createdBiz?.[0]?.id) {
+        setCloudBusinessId(createdBiz[0].id);
+        notify('Business saved to Supabase Cloud!');
+      }
+    }
+    if (currentUser?.email) {
+      setRegisteredUsers((prev) =>
+        prev.map((u) => (u.email.toLowerCase() === currentUser.email.toLowerCase() ? { ...u, businessSetupComplete: true } : u))
+      );
+    }
+    setLang(setupBusiness.language || 'en');
+    setOnboardingStep('subscription');
+  };
+
+  const handleResetAllData = () => {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    setBusiness(DEFAULT_BUSINESS);
+    setBranches(DEFAULT_BRANCHES);
+    setActiveBranchId('br-1');
+    setProducts([]);
+    setCustomers([]);
+    setSuppliers([]);
+    setInvoices([]);
+    setPurchases([]);
+    setExpenses([]);
+    setRewards([]);
+    setStaff([]);
+    setMovements([]);
+    setNotifications([]);
+    setAudits([]);
+    setInvoiceSeq(1);
+    setSubPlan('trial');
+    setReadOnlyMode(false);
+    setActiveTab('dashboard');
+    notify('All stored data has been wiped back to a clean slate.');
+  };
+
+  const handleActivatePlan = (planId, planLabel) => {
+    setSubPlan(planId);
+    setReadOnlyMode(false);
+    addAudit(`Activated ${planLabel}`);
+    setOnboardingStep('app');
+    notify(`${planLabel} activated! Welcome to SmartBill.`);
+  };
+
+  const handlePaymentSuccess = ({ plan, cycle, method, totalPaid, paymentId }) => {
+    setSubPlan(plan.id);
+    setReadOnlyMode(false);
+    setCheckoutPlan(null);
+    addAudit(`Subscription payment successful: ${plan.name} (${cycle}) • ${formatINR(totalPaid)} via ${method} • Ref: ${paymentId}`);
+    if (onboardingStep === 'subscription') {
+      setOnboardingStep('app');
+    }
+    notify(`Payment successful (${paymentId})! ${plan.name} Plan is now active.`);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // Ignore sign out error if demo user
+    }
+    setOnboardingStep('auth');
+    setCurrentUser(null);
+    setSessionToken(null);
+    setCloudBusinessId(null);
+    setEmailVerifiedNotice(false);
+    notify('Logged out safely.');
+  };
+
+  // --- COMPUTED METRICS (LIVE FROM STATE) ---
+  const issuedInvoices = useMemo(() => invoices.filter((i) => i.status === 'Issued'), [invoices]);
+  const todaySales = useMemo(
+    () => issuedInvoices.filter((i) => i.date === todayStr).reduce((acc, i) => acc + i.total, 0),
+    [issuedInvoices]
+  );
+  const totalSales = useMemo(() => issuedInvoices.reduce((acc, i) => acc + i.total, 0), [issuedInvoices]);
+  const totalPurchases = useMemo(() => purchases.reduce((acc, p) => acc + p.total, 0), [purchases]);
+  const totalExpenses = useMemo(() => expenses.reduce((acc, e) => acc + e.amount, 0), [expenses]);
+  const pendingCustomerPayments = useMemo(
+    () => issuedInvoices.reduce((acc, i) => acc + Math.max(0, i.total - i.amountPaid), 0),
+    [issuedInvoices]
+  );
+  const availableStockUnits = useMemo(
+    () => products.reduce((acc, p) => acc + (p.stock[activeBranchId] || 0), 0),
+    [products, activeBranchId]
+  );
+  const lowStockProducts = useMemo(
+    () => products.filter((p) => (p.stock[activeBranchId] || 0) <= p.minStock),
+    [products, activeBranchId]
+  );
+  const unreadNotifs = notifications.filter((n) => !n.read).length;
+
+  const categoryChartData = useMemo(() => {
+    const map = {};
+    CATEGORIES.forEach((c) => { map[c] = 0; });
+    products.forEach((p) => {
+      map[p.category] = (map[p.category] || 0) + (p.stock[activeBranchId] || 0) * p.sellingPrice;
+    });
+    return Object.entries(map).map(([name, value]) => ({ name, value }));
+  }, [products, activeBranchId]);
+
+  const guardReadOnly = () => {
+    if (readOnlyMode) {
+      notify('Account is in Read-Only Mode. Upgrade your subscription to make changes.', 'error');
+      return true;
+    }
+    return false;
+  };
+
+  // --- CSV EXPORT HELPER ---
+  const exportCSV = (filename, headers, rows) => {
+    const csvContent = [headers.join(','), ...rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    notify(`Exported ${filename}`);
+  };
+
+  // --- NAV ITEMS ---
   const navItems = [
     { id: 'dashboard', label: t.dashboard, icon: LayoutDashboard },
-    { id: 'bills', label: t.bills, icon: Receipt },
-    { id: 'stock', label: t.stock, icon: Package },
+    { id: 'billing', label: t.billing, icon: FileText },
+    { id: 'products', label: t.products, icon: Package },
     { id: 'customers', label: t.customers, icon: Users },
-    { id: 'payments', label: t.payments, icon: Wallet },
+    { id: 'inventory', label: t.inventory, icon: Boxes },
+    { id: 'suppliers', label: t.suppliers, icon: Truck },
+    { id: 'expenses', label: t.expenses, icon: Wallet },
     { id: 'reports', label: t.reports, icon: BarChart3 },
-    { id: 'staff', label: t.staff, icon: ShieldCheck },
-    { id: 'extras', label: t.extras, icon: Sparkles },
-    { id: 'settings', label: t.settings, icon: Settings },
-  ];
+    { id: 'branches', label: t.branches, icon: Building2 },
+    { id: 'rewards', label: t.rewards, icon: Gift },
+    { id: 'aiAssistant', label: t.aiAssistant, icon: Sparkles },
+    { id: 'subscription', label: t.subscription, icon: CreditCard },
+    { id: 'settings', label: t.settings, icon: Settings }
+  ].filter((item) => allowedTabs.includes(item.id));
 
-  const bottomNavItems = [
-    { id: 'dashboard', label: t.dashboard, icon: LayoutDashboard },
-    { id: 'bills', label: t.bills, icon: Receipt },
-    { id: 'stock', label: t.stock, icon: Package },
-    { id: 'customers', label: t.customers, icon: Users },
-  ];
-
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row font-sans">
-      {/* Toast Notification */}
-      {toast && (
-        <div
-          className={`fixed top-4 right-4 z-[100] flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all ${
-            toast.type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'
-          }`}
-        >
-          {toast.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
-          <span>{toast.msg}</span>
-        </div>
-      )}
-
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
-        <div className="p-5 border-b border-slate-100 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
-            <Store className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="font-bold text-slate-900 leading-tight truncate">{t.appName}</h1>
-            <p className="text-xs text-slate-500 truncate">{state.user.shopName}</p>
-          </div>
-        </div>
-
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                  active
-                    ? 'bg-emerald-50 text-emerald-700 shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-emerald-600' : 'text-slate-400'}`} />
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="p-3 border-t border-slate-100 space-y-2">
-          <button
-            onClick={() => setActiveTab('subscription')}
-            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 transition"
-          >
-            <span className="flex items-center gap-2 truncate">
-              <Crown className="w-4 h-4 shrink-0" />
-              {activePlan ? activePlan.name : 'Select Plan'}
-            </span>
-            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-          </button>
-          <button
-            onClick={() => updateState({ isAuthenticated: false })}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-600 text-xs font-medium transition"
-          >
-            <LogOut className="w-4 h-4" />
-            {t.logout}
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen pb-20 lg:pb-6">
-        {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="lg:hidden w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
-              <Store className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">
-                {navItems.find((n) => n.id === activeTab)?.label || t.dashboard}
-              </h2>
-              <p className="text-[11px] text-slate-500 truncate hidden sm:block">{state.user.shopName}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Active Plan Badge */}
-            <button
-              onClick={() => setActiveTab('subscription')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-100 hover:bg-indigo-100 transition"
-            >
-              <Crown className="w-3.5 h-3.5" />
-              {activePlan ? activePlan.name : t.plan}
-            </button>
-
-            {/* 4-Language Switcher */}
-            <div className="relative flex items-center">
-              <Globe className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
-              <select
-                value={state.lang}
-                onChange={(e) => updateState({ lang: e.target.value })}
-                aria-label="Language"
-                className="pl-7 pr-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                <option value="en">EN</option>
-                <option value="ta">தமிழ்</option>
-                <option value="hi">हिन्दी</option>
-                <option value="te">తెలుగు</option>
-              </select>
-            </div>
-
-            {/* Mobile Drawer Trigger */}
-            <button
-              onClick={() => setDrawerOpen(true)}
-              className="lg:hidden p-2 rounded-lg border border-slate-200 bg-white text-slate-700"
-              aria-label="Open menu"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-          </div>
-        </header>
-
-        {/* Active View Content */}
-        <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">
-          {activeTab === 'dashboard' && (
-            <DashboardView state={state} t={t} onNavigate={setActiveTab} />
-          )}
-          {activeTab === 'bills' && (
-            <BillsPosView
-              state={state}
-              t={t}
-              updateState={updateState}
-              showToast={showToast}
-              voicePaymentIntent={voicePaymentIntent}
-              onClearVoiceIntent={() => setVoicePaymentIntent(null)}
-            />
-          )}
-          {activeTab === 'stock' && (
-            <StockView state={state} t={t} updateState={updateState} showToast={showToast} />
-          )}
-          {activeTab === 'customers' && (
-            <CustomersView state={state} t={t} updateState={updateState} showToast={showToast} />
-          )}
-          {activeTab === 'payments' && (
-            <PaymentsView state={state} t={t} updateState={updateState} showToast={showToast} />
-          )}
-          {activeTab === 'reports' && (
-            <ReportsView
-              state={state}
-              t={t}
-              activePlan={activePlan}
-              onUpgrade={() => setActiveTab('subscription')}
-            />
-          )}
-          {activeTab === 'staff' && (
-            <StaffView state={state} t={t} updateState={updateState} showToast={showToast} />
-          )}
-          {activeTab === 'extras' && (
-            <ExtrasView
-              state={state}
-              t={t}
-              updateState={updateState}
-              showToast={showToast}
-              onNavigate={setActiveTab}
-              onVoicePayment={(mode) => {
-                setVoicePaymentIntent({ mode, openModal: true, ts: Date.now() });
-                setActiveTab('bills');
-              }}
-            />
-          )}
-          {activeTab === 'settings' && (
-            <SettingsView
-              state={state}
-              t={t}
-              activePlan={activePlan}
-              updateState={updateState}
-              showToast={showToast}
-              onOpenSubscription={() => setActiveTab('subscription')}
-              onLogout={() => updateState({ isAuthenticated: false })}
-              onReset={handleResetData}
-            />
-          )}
-        </main>
-      </div>
-
-      {/* Mobile Bottom Navigation Bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around">
-        {bottomNavItems.map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-medium transition ${
-                active ? 'text-emerald-600' : 'text-slate-500'
-              }`}
-            >
-              <Icon className="w-5 h-5" />
-              <span className="truncate max-w-[64px]">{item.label.split(' ')[0]}</span>
-            </button>
-          );
-        })}
-        <button
-          onClick={() => setDrawerOpen(true)}
-          className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-medium transition ${
-            !bottomNavItems.some((b) => b.id === activeTab) ? 'text-emerald-600' : 'text-slate-500'
-          }`}
-        >
-          <Menu className="w-5 h-5" />
-          <span>{t.more}</span>
-        </button>
-      </nav>
-
-      {/* Mobile Slide-Out Drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-900/40" onClick={() => setDrawerOpen(false)} />
-          <div className="relative ml-auto w-72 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-slate-900">{t.appName}</h3>
-                <p className="text-xs text-slate-500">{state.user.shopName}</p>
+  // ===================================================================
+  // ONBOARDING STEP 1: LOGIN & REGISTER (REAL SUPABASE AUTH)
+  // ===================================================================
+  if (onboardingStep === 'auth') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-4xl bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden grid grid-cols-1 md:grid-cols-2">
+          <div className="bg-slate-900 text-white p-8 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-2.5 mb-8">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg">
+                  <Receipt className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h1 className="font-bold text-lg leading-tight">{t.brand}</h1>
+                  <p className="text-[11px] text-emerald-400 font-medium">GST Billing & Inventory</p>
+                </div>
               </div>
-              <button onClick={() => setDrawerOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100">
-                <X className="w-5 h-5 text-slate-500" />
+              <h2 className="text-2xl font-extrabold leading-snug mb-3">{t.tagline}</h2>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Manage GST invoices, real-time stock across branches, customer ledgers, supplier purchases, and AI insights—protected by real email OTP verification.
+              </p>
+            </div>
+            <div className="mt-8 pt-6 border-t border-slate-800 space-y-2 text-xs text-slate-300">
+              <p className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400" /> Real 6–8 digit Email OTP Verification</p>
+              <p className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400" /> Multi-branch GST Billing & Inventory</p>
+              <p className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400" /> 7-Day Free Trial (No Card Required)</p>
+            </div>
+          </div>
+
+          <div className="p-6 sm:p-8 flex flex-col justify-center">
+            <div className="flex bg-slate-100 p-1 rounded-xl mb-6">
+              <button
+                type="button"
+                onClick={() => { setAuthTab('login'); setAuthError(''); setUnverifiedAttemptEmail(''); }}
+                className={`flex-1 py-2 rounded-lg text-xs font-bold transition ${authTab === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => { setAuthTab('register'); setAuthError(''); setUnverifiedAttemptEmail(''); }}
+                className={`flex-1 py-2 rounded-lg text-xs font-bold transition ${authTab === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                Create Account
               </button>
             </div>
-            <div className="flex-1 p-3 space-y-1 overflow-y-auto">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
+
+            {authError && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium space-y-2">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{authError}</span>
+                </div>
+                {unverifiedAttemptEmail && (
                   <button
-                    key={item.id}
+                    type="button"
                     onClick={() => {
-                      setActiveTab(item.id);
-                      setDrawerOpen(false);
+                      setPendingVerifyEmail(unverifiedAttemptEmail);
+                      setOtpInput('');
+                      setOtpError('');
+                      setOnboardingStep('verify-email');
                     }}
-                    className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium ${
-                      active ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-100'
-                    }`}
+                    className="text-emerald-700 font-bold underline hover:text-emerald-800"
                   >
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
+                    Enter OTP for {unverifiedAttemptEmail} →
                   </button>
-                );
-              })}
-            </div>
-            <div className="p-4 border-t border-slate-100 space-y-2">
-              <button
-                onClick={() => {
-                  setActiveTab('subscription');
-                  setDrawerOpen(false);
-                }}
-                className="w-full py-2.5 px-3 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold flex items-center justify-center gap-2"
-              >
-                <Crown className="w-4 h-4" />
-                {activePlan ? activePlan.name : 'Choose Plan'}
-              </button>
-              <button
-                onClick={() => {
-                  updateState({ isAuthenticated: false });
-                  setDrawerOpen(false);
-                }}
-                className="w-full py-2.5 px-3 rounded-xl border border-slate-200 text-rose-600 text-xs font-semibold flex items-center justify-center gap-2"
-              >
-                <LogOut className="w-4 h-4" />
-                {t.logout}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ============================================================================
-// 4. AUTH SCREEN (LOGIN & CREATE ACCOUNT)
-// ============================================================================
-function AuthScreen({ onLogin, lang, onLangChange }) {
-  const [mode, setMode] = useState('login'); // 'login' | 'signup'
-  const [form, setForm] = useState({
-    ownerName: 'Arjun Selvam',
-    shopName: 'Sri Murugan Super Mart',
-    email: 'arjun@smartbill.in',
-    phone: '9840123456',
-    password: '••••••••',
-  });
-  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onLogin({
-      ownerName: form.ownerName,
-      shopName: form.shopName,
-      email: form.email,
-      phone: form.phone,
-    });
-  };
-
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 font-sans">
-      <div className="w-full max-w-md">
-        <div className="flex justify-end mb-3">
-          <div className="relative flex items-center">
-            <Globe className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
-            <select
-              value={lang}
-              onChange={(e) => onLangChange(e.target.value)}
-              aria-label="Language"
-              className="pl-7 pr-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700"
-            >
-              <option value="en">EN</option>
-              <option value="ta">தமிழ்</option>
-              <option value="hi">हिन्दी</option>
-              <option value="te">తెలుగు</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
-          <div className="flex flex-col items-center text-center mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-sm mb-3">
-              <Store className="w-6 h-6" />
-            </div>
-            <h1 className="text-2xl font-extrabold text-slate-900">{t.appName}</h1>
-            <p className="text-xs text-slate-500 mt-1">Simple mobile billing, stock & GST manager</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-5">
-            <button
-              type="button"
-              onClick={() => setMode('login')}
-              className={`py-2 rounded-lg text-xs font-bold transition ${
-                mode === 'login' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
-              }`}
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('signup')}
-              className={`py-2 rounded-lg text-xs font-bold transition ${
-                mode === 'signup' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
-              }`}
-            >
-              Create Account
-            </button>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-3">
-            {mode === 'signup' && (
-              <>
-                <input
-                  required
-                  placeholder="Owner Name"
-                  value={form.ownerName}
-                  onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-                <input
-                  required
-                  placeholder="Shop Name"
-                  value={form.shopName}
-                  onChange={(e) => setForm({ ...form, shopName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </>
+                )}
+              </div>
             )}
+
+            {authTab === 'login' ? (
+              <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Email ID</label>
+                  <input
+                    type="email"
+                    required
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="owner@shop.in"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                  <input
+                    type="password"
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Enter password"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={authLoading}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm shadow-sm transition"
+                >
+                  {authLoading ? 'Logging in...' : 'Login to SmartBill'}
+                </button>
+                <div className="relative py-2">
+                  <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div>
+                  <div className="relative flex justify-center text-[11px]"><span className="bg-white px-2 text-slate-400">or</span></div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDemoQuickLogin}
+                  className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-xs transition"
+                >
+                  Demo Login (Clean Slate Workspace)
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleRegisterSubmit} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={regForm.name}
+                    onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
+                    placeholder="e.g., Rajesh Kumar"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Email ID</label>
+                    <input
+                      type="email"
+                      required
+                      value={regForm.email}
+                      onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
+                      placeholder="owner@shop.in"
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Mobile Number</label>
+                    <input
+                      type="tel"
+                      required
+                      value={regForm.phone}
+                      onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
+                      placeholder="+91 98401 23456"
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                    <input
+                      type="password"
+                      required
+                      value={regForm.password}
+                      onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
+                      placeholder="Create password"
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Confirm Password</label>
+                    <input
+                      type="password"
+                      required
+                      value={regForm.confirmPassword}
+                      onChange={(e) => setRegForm({ ...regForm, confirmPassword: e.target.value })}
+                      placeholder="Confirm password"
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={authLoading}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm shadow-sm transition mt-2"
+                >
+                  {authLoading ? 'Sending OTP...' : 'Create Account & Send OTP →'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ===================================================================
+  // ONBOARDING STEP 1B: MANDATORY OTP EMAIL VERIFICATION (6–8 DIGITS)
+  // ===================================================================
+  if (onboardingStep === 'verify-email') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-xl bg-white rounded-3xl shadow-xl border border-slate-200 p-8 text-center">
+          <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-5">
+            <Mail className="w-8 h-8" />
+          </div>
+          <h2 className="text-2xl font-extrabold text-slate-900">Enter Verification OTP</h2>
+          <p className="text-sm text-slate-600 mt-2">
+            We sent a real verification OTP (6–8 digits) to <strong className="text-slate-900">{pendingVerifyEmail}</strong>.
+            Check your inbox (and spam folder) and enter it below to unlock SmartBill.
+          </p>
+
+          <form onSubmit={handleVerifyOtpSubmit} className="mt-6 space-y-4">
             <input
-              required
-              type="email"
-              placeholder="Email Address"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              type="text"
+              inputMode="numeric"
+              maxLength={8}
+              value={otpInput}
+              onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 8))}
+              placeholder="00000000"
+              className="w-full text-center tracking-[0.35em] text-2xl sm:text-3xl font-extrabold px-4 py-4 rounded-2xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200 text-slate-900"
             />
-            <input
-              required
-              type="password"
-              placeholder="Password"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
+            {otpError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center justify-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{otpError}</span>
+              </div>
+            )}
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition shadow-sm"
+              disabled={authLoading}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2"
             >
-              {mode === 'login' ? 'Login to SmartBill' : 'Create Account & Continue'}
+              <CheckCircle2 className="w-4 h-4" />
+              {authLoading ? 'Verifying...' : 'Verify OTP & Continue'}
             </button>
           </form>
 
-          <button
-            type="button"
-            onClick={() => onLogin(null)}
-            className="w-full mt-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs transition"
-          >
-            Quick Demo Login
-          </button>
+          <div className="mt-6 flex items-center justify-between gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => { setAuthTab('login'); setOnboardingStep('auth'); }}
+              className="text-slate-600 hover:text-slate-900 font-semibold"
+            >
+              ← Back to Login
+            </button>
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={handleResendOtp}
+              className="text-emerald-700 hover:text-emerald-800 font-semibold disabled:opacity-60"
+            >
+              Resend New OTP
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
-// ============================================================================
-// 5. SUBSCRIPTION SCREEN (7-DAY FREE TRIAL + 3 PLANS)
-// ============================================================================
-function SubscriptionScreen({ subscription, onSelectPlan, onBack, t }) {
-  const [cycle, setCycle] = useState(subscription.billingCycle || 'monthly');
-
-  return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-8 font-sans">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-extrabold text-slate-900">Choose Your {t.appName} Plan</h1>
-            <p className="text-sm text-slate-500 mt-1">Start with a 7-day free trial or pick a monthly/yearly plan.</p>
+  // ===================================================================
+  // ONBOARDING STEP 2: BUSINESS REGISTRATION & SETUP
+  // ===================================================================
+  if (onboardingStep === 'business') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-6">
+            <span className="text-emerald-600">✓ 1. OTP Verified</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">2. Business Setup</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span>3. Subscription</span>
           </div>
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-100"
-            >
-              Back
-            </button>
+
+          {emailVerifiedNotice && (
+            <div className="mb-5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>OTP verified for <strong>{currentUser?.email}</strong>! You are authorized to continue.</span>
+            </div>
           )}
-        </div>
 
-        {/* 7-Day Free Trial Banner */}
-        <div className="bg-gradient-to-r from-indigo-600 to-emerald-600 text-white rounded-3xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-          <div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/20 text-xs font-bold mb-2">
-              <Sparkles className="w-3.5 h-3.5" /> Recommended
-            </span>
-            <h2 className="text-xl font-extrabold">{t.freeTrial}</h2>
-            <p className="text-sm text-white/90 mt-0.5">Unlock Daily, Weekly & Monthly reports, Voice Assistant, and 20% Loyalty discounts.</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Register your business</h2>
+          <p className="text-xs text-slate-500 mt-1 mb-6">These details will automatically appear on your GST invoices and reports.</p>
+
+          <form onSubmit={handleBusinessSetupSubmit} className="space-y-4 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label className="font-semibold text-slate-700 block mb-1">Business Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={setupBusiness.name}
+                  onChange={(e) => setSetupBusiness({ ...setupBusiness, name: e.target.value })}
+                  placeholder="Annapurna Fresh Supermarket"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Business Type *</label>
+                <select
+                  value={setupBusiness.type}
+                  onChange={(e) => setSetupBusiness({ ...setupBusiness, type: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option>Supermarket</option>
+                  <option>Grocery & Provision Store</option>
+                  <option>Clothing & Textile</option>
+                  <option>Electronics & Mobile</option>
+                  <option>Pharmacy / Medical</option>
+                  <option>Wholesale & Distribution</option>
+                  <option>General Retail</option>
+                </select>
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Default Language</label>
+                <select
+                  value={setupBusiness.language}
+                  onChange={(e) => setSetupBusiness({ ...setupBusiness, language: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="en">English</option>
+                  <option value="ta">தமிழ் (Tamil)</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                  <option value="te">తెలుగు (Telugu)</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="font-semibold text-slate-700 block mb-1">Business Address *</label>
+                <input
+                  type="text"
+                  required
+                  value={setupBusiness.address}
+                  onChange={(e) => setSetupBusiness({ ...setupBusiness, address: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">State *</label>
+                <input
+                  type="text"
+                  required
+                  value={setupBusiness.state}
+                  onChange={(e) => setSetupBusiness({ ...setupBusiness, state: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">PIN Code *</label>
+                <input
+                  type="text"
+                  required
+                  value={setupBusiness.pin}
+                  onChange={(e) => setSetupBusiness({ ...setupBusiness, pin: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Contact Number *</label>
+                <input
+                  type="tel"
+                  required
+                  value={setupBusiness.phone}
+                  onChange={(e) => setSetupBusiness({ ...setupBusiness, phone: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Business Email</label>
+                <input
+                  type="email"
+                  value={setupBusiness.email}
+                  onChange={(e) => setSetupBusiness({ ...setupBusiness, email: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">GSTIN (Optional)</label>
+                <input
+                  type="text"
+                  value={setupBusiness.gstin}
+                  onChange={(e) => setSetupBusiness({ ...setupBusiness, gstin: e.target.value })}
+                  placeholder="33AABCA1234F1Z5"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Financial Year</label>
+                <input
+                  type="text"
+                  value={setupBusiness.financialYear}
+                  onChange={(e) => setSetupBusiness({ ...setupBusiness, financialYear: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div className="pt-4 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setOnboardingStep('auth')}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50"
+              >
+                ← Back
+              </button>
+              <button
+                type="submit"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl text-sm shadow-sm transition"
+              >
+                Save Business & Choose Plan →
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // ===================================================================
+  // ONBOARDING STEP 3: SUBSCRIPTION & 7-DAY FREE TRIAL
+  // ===================================================================
+  if (onboardingStep === 'subscription') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-8">
+        <div className="w-full max-w-5xl">
+          <div className="flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-6">
+            <span className="text-emerald-600">✓ 1. OTP Verified</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span className="text-emerald-600">✓ 2. Business Setup</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span className="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">3. Subscription</span>
           </div>
-          <button
-            onClick={() => onSelectPlan('trial', cycle)}
-            className="px-5 py-3 rounded-xl bg-white text-indigo-700 font-bold text-sm hover:bg-slate-50 shrink-0 shadow-xs"
-          >
-            Start Free Trial
-          </button>
-        </div>
 
-        {/* Billing Cycle Toggle */}
-        <div className="flex justify-center">
-          <div className="inline-flex items-center gap-1 bg-white p-1.5 rounded-xl border border-slate-200">
+          <div className="text-center max-w-2xl mx-auto mb-8">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              Choose a plan for {business.name}
+            </h2>
+            <p className="text-sm text-slate-500 mt-2">
+              Start immediately with our 7-day free trial (no card required), or pick a monthly plan below.
+            </p>
             <button
-              onClick={() => setCycle('monthly')}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition ${
-                cycle === 'monthly' ? 'bg-slate-900 text-white' : 'text-slate-600'
-              }`}
+              onClick={() => handleActivatePlan('trial', '7-Day Free Trial')}
+              className="mt-5 inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold px-8 py-3.5 rounded-2xl text-sm shadow-lg shadow-emerald-600/25 transition"
             >
-              Monthly
-            </button>
-            <button
-              onClick={() => setCycle('yearly')}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition ${
-                cycle === 'yearly' ? 'bg-slate-900 text-white' : 'text-slate-600'
-              }`}
-            >
-              Yearly (Save ~16%)
+              <Sparkles className="w-4 h-4" />
+              Start 7-Day Free Trial (No Card Required)
             </button>
           </div>
-        </div>
 
-        {/* Plans Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {SUBSCRIPTION_PLANS.map((plan) => {
-            const price = cycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice;
-            const isSelected = subscription.planId === plan.id;
-            return (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {SUBSCRIPTION_PLANS.map((plan) => (
               <div
                 key={plan.id}
-                className={`bg-white rounded-3xl border p-6 flex flex-col justify-between shadow-xs ${
-                  plan.id === 'growth' ? 'border-emerald-500 ring-1 ring-emerald-500/20' : 'border-slate-200'
+                className={`bg-white rounded-2xl p-6 border flex flex-col justify-between relative ${
+                  plan.popular ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-lg' : 'border-slate-200 shadow-sm'
                 }`}
               >
+                {plan.popular && (
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                    Most Popular
+                  </span>
+                )}
                 <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-lg font-extrabold text-slate-900">{plan.name}</h3>
-                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-                      {plan.badge}
-                    </span>
+                  <h3 className="font-bold text-slate-900 text-lg">{plan.name}</h3>
+                  <p className="text-xs text-slate-500">{plan.tagline}</p>
+                  <div className="my-5 flex items-baseline gap-1">
+                    <span className="text-3xl font-extrabold text-slate-900">₹{plan.monthly}</span>
+                    <span className="text-xs text-slate-500">/ month</span>
                   </div>
-                  <div className="flex items-baseline gap-1 mb-5">
-                    <span className="text-3xl font-extrabold text-slate-900 tabular-nums">{fmt(price)}</span>
-                    <span className="text-xs text-slate-500">/{cycle === 'monthly' ? 'month' : 'year'}</span>
-                  </div>
-                  <ul className="space-y-2.5 mb-6">
-                    {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2 text-xs text-slate-600">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>{feat}</span>
+                  <ul className="space-y-2.5 text-xs text-slate-700 mb-6">
+                    {plan.features.map((f, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <span>{f}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
                 <button
-                  onClick={() => onSelectPlan(plan.id, cycle)}
-                  className={`w-full py-3 rounded-xl font-bold text-sm transition ${
-                    isSelected
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                  onClick={() => setCheckoutPlan({ plan, cycle: billingCycle })}
+                  className={`w-full py-2.5 rounded-xl text-xs font-bold transition ${
+                    plan.popular
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      : 'bg-slate-900 hover:bg-slate-800 text-white'
                   }`}
                 >
-                  {isSelected ? 'Active Plan' : `Select ${plan.name}`}
+                  Pay & Select {plan.name}
                 </button>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// 6. DASHBOARD VIEW
-// ============================================================================
-function DashboardView({ state, t, onNavigate }) {
-  const totalSales = state.invoices.reduce((sum, inv) => sum + inv.grandTotal, 0);
-  const totalReceived = state.invoices.reduce((sum, inv) => sum + inv.amountPaid, 0);
-  const totalPending = state.customers.reduce((sum, c) => sum + c.pendingDue, 0);
-  const totalGst = state.invoices.reduce((sum, inv) => sum + (inv.gstTotal || 0), 0);
-  const lowStockCount = state.products.filter((p) => p.stock <= 10).length;
-
-  const kpis = [
-    { label: t.totalSales, value: fmt(totalSales), icon: Receipt, color: 'text-emerald-700 bg-emerald-50' },
-    { label: t.numBills, value: String(state.invoices.length), icon: CheckCircle2, color: 'text-indigo-700 bg-indigo-50' },
-    { label: t.amountReceived, value: fmt(totalReceived), icon: Wallet, color: 'text-sky-700 bg-sky-50' },
-    { label: t.pendingAmount, value: fmt(totalPending), icon: AlertCircle, color: 'text-rose-700 bg-rose-50' },
-  ];
-
-  return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {kpis.map((kpi) => {
-          const Icon = kpi.icon;
-          return (
-            <div key={kpi.label} className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${kpi.color}`}>
-                <Icon className="w-4 h-4" />
-              </div>
-              <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
-              <p className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">{kpi.value}</p>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* GST Summary */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
-          <h3 className="font-bold text-slate-900">{t.gstSummary}</h3>
-          <div className="p-3 rounded-xl bg-slate-50 flex justify-between text-sm">
-            <span className="text-slate-600">CGST</span>
-            <span className="font-bold tabular-nums">{fmt(totalGst / 2)}</span>
-          </div>
-          <div className="p-3 rounded-xl bg-slate-50 flex justify-between text-sm">
-            <span className="text-slate-600">SGST</span>
-            <span className="font-bold tabular-nums">{fmt(totalGst / 2)}</span>
-          </div>
-          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100 flex justify-between text-sm font-bold text-emerald-900">
-            <span>Total GST</span>
-            <span className="tabular-nums">{fmt(totalGst)}</span>
-          </div>
-        </div>
-
-        {/* Recent Bills */}
-        <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold text-slate-900">{t.recentBills}</h3>
-            <button
-              onClick={() => onNavigate('bills')}
-              className="text-xs font-bold text-emerald-700 hover:underline"
-            >
-              {t.newBill} →
-            </button>
-          </div>
-          <div className="space-y-2">
-            {state.invoices.slice(0, 5).map((inv) => (
-              <div key={inv.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-sm">
-                <div>
-                  <p className="font-bold text-slate-900">{inv.id} · {inv.customerName}</p>
-                  <p className="text-xs text-slate-500">{inv.date} · {inv.paymentMode}</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-bold text-slate-900 tabular-nums">{fmt(inv.grandTotal)}</p>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${inv.status === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-                    {inv.status}
-                  </span>
-                </div>
               </div>
             ))}
           </div>
         </div>
-      </div>
 
-      {lowStockCount > 0 && (
-        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm text-amber-900 font-semibold">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>{lowStockCount} product(s) are running low on stock.</span>
+        {checkoutPlan && (
+          <SubscriptionCheckoutModal
+            plan={checkoutPlan.plan}
+            cycle={checkoutPlan.cycle}
+            business={business}
+            onClose={() => setCheckoutPlan(null)}
+            onSuccess={handlePaymentSuccess}
+          />
+        )}
+      </div>
+    );
+  }
+
+  // --- RENDER ACTIVE MODULE ---
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
+      {toast && (
+        <div className={`fixed bottom-5 right-5 z-[100] flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all ${
+          toast.type === 'error' ? 'bg-rose-600 text-white border-rose-700' : 'bg-slate-900 text-white border-slate-800'
+        }`}>
+          {toast.type === 'error' ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
+          <span>{toast.msg}</span>
+        </div>
+      )}
+
+      {readOnlyMode && (
+        <div className="bg-amber-500 text-amber-950 px-4 py-2 text-xs sm:text-sm font-semibold flex flex-wrap items-center justify-center gap-3 z-50">
+          <div className="flex items-center gap-2">
+            <Lock className="w-4 h-4" />
+            <span>{t.readOnlyBanner}</span>
           </div>
           <button
-            onClick={() => onNavigate('stock')}
-            className="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 shrink-0"
+            onClick={() => setActiveTab('subscription')}
+            className="bg-amber-950 text-white px-3 py-1 rounded-full text-xs hover:bg-amber-900 transition"
           >
-            View Stock
+            Choose Plan
           </button>
         </div>
       )}
-    </div>
-  );
-}
 
-// ============================================================================
-// 7. BILLS & INVOICES (BARCODE + GRAMS + 7-DAY LOYALTY + CASH/UPI/CARD)
-// ============================================================================
-function UpiQrCard({ upiId, amount, shopName = 'SmartBill', onCopy }) {
-  const safeUpi = (upiId || 'smartbill@upi').trim();
-  const safeAmt = Number(amount || 0).toFixed(2);
-  const upiUri = `upi://pay?pa=${encodeURIComponent(safeUpi)}&pn=${encodeURIComponent(shopName)}&am=${safeAmt}&cu=INR`;
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
+      <div className="flex flex-1 min-h-0">
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 bg-slate-900/50 z-40 lg:hidden backdrop-blur-sm"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
 
-  return (
-    <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex flex-col items-center text-center">
-      <p className="text-xs font-bold text-indigo-900 mb-2">Scan QR with any UPI App</p>
-      <div className="bg-white p-2.5 rounded-2xl shadow-sm border border-indigo-100 mb-3">
-        <img
-          src={qrUrl}
-          alt="UPI Payment QR Code"
-          className="w-40 h-40 object-contain rounded-lg"
-          loading="eager"
-        />
-      </div>
-      <p className="text-lg font-extrabold text-indigo-900 tabular-nums mb-1">{fmt(amount)}</p>
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-indigo-100 text-xs font-mono text-slate-700 mb-3">
-        <span>{safeUpi}</span>
-        <button
-          type="button"
-          onClick={() => {
-            if (navigator.clipboard) navigator.clipboard.writeText(safeUpi);
-            if (onCopy) onCopy();
-          }}
-          className="text-indigo-600 font-sans font-bold hover:underline"
-        >
-          Copy
-        </button>
-      </div>
-      <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold">
-        <span className="px-2.5 py-1 rounded-full bg-white text-blue-700 border border-blue-100">GPay</span>
-        <span className="px-2.5 py-1 rounded-full bg-white text-purple-700 border border-purple-100">PhonePe</span>
-        <span className="px-2.5 py-1 rounded-full bg-white text-sky-700 border border-sky-100">Paytm</span>
-      </div>
-    </div>
-  );
-}
-
-function getCardBrand(num) {
-  const clean = (num || '').replace(/\D/g, '');
-  if (/^4/.test(clean)) return 'Visa';
-  if (/^5[1-5]/.test(clean) || /^2[2-7]/.test(clean)) return 'MasterCard';
-  if (/^(60|65|81|82|508)/.test(clean)) return 'RuPay';
-  return 'Card';
-}
-
-function formatCardNumber(val) {
-  const digits = (val || '').replace(/\D/g, '').slice(0, 16);
-  return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
-}
-
-function BillsPosView({ state, t, updateState, showToast, voicePaymentIntent, onClearVoiceIntent }) {
-  const [subTab, setSubTab] = useState('pos'); // 'pos' | 'history'
-  const [search, setSearch] = useState('');
-  const [selectedCustomerId, setSelectedCustomerId] = useState('c1'); // default to Karthik to show loyalty badge easily
-  const [cart, setCart] = useState([]);
-  const [scannerOpen, setScannerOpen] = useState(false);
-  const [gramsModalProduct, setGramsModalProduct] = useState(null);
-  const [customGrams, setCustomGrams] = useState('500');
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
-  const [paymentMode, setPaymentMode] = useState('Cash');
-  const [cashReceived, setCashReceived] = useState('');
-  const [cardDetails, setCardDetails] = useState({ name: '', number: '', expiry: '', cvv: '' });
-  const [receiptInvoice, setReceiptInvoice] = useState(null);
-
-  const selectedCustomer = state.customers.find((c) => c.id === selectedCustomerId) || null;
-
-  const filteredProducts = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return state.products;
-    return state.products.filter(
-      (p) => p.name.toLowerCase().includes(q) || p.barcode.toLowerCase().includes(q)
-    );
-  }, [state.products, search]);
-
-  const addToCart = (product, qtyOrGrams = null) => {
-    if (product.unitType === 'weight' && qtyOrGrams === null) {
-      setGramsModalProduct(product);
-      setCustomGrams('500');
-      return;
-    }
-    const qty = product.unitType === 'weight' ? Number(qtyOrGrams) : 1;
-    setCart((prev) => {
-      const existing = prev.find((i) => i.productId === product.id);
-      if (existing) {
-        return prev.map((i) =>
-          i.productId === product.id ? { ...i, qty: i.qty + qty } : i
-        );
-      }
-      return [
-        ...prev,
-        {
-          productId: product.id,
-          name: product.name,
-          unitType: product.unitType,
-          price: product.price, // per unit or per kg
-          gst: product.gst,
-          qty,
-        },
-      ];
-    });
-    showToast(`Added ${product.name}${product.unitType === 'weight' ? ` (${qty}g)` : ''}`);
-  };
-
-  // Calculate Totals with 7-Day Loyalty 20% Discount rule
-  const totals = useMemo(() => {
-    let subtotal = 0;
-    let discountTotal = 0;
-    let gstTotal = 0;
-
-    const computedItems = cart.map((item) => {
-      const lineBase =
-        item.unitType === 'weight' ? (item.price * item.qty) / 1000 : item.price * item.qty;
-      const isLoyalty = hasSevenDayStreak(selectedCustomer, item.productId);
-      const discountAmt = isLoyalty ? lineBase * 0.2 : 0;
-      const taxable = lineBase - discountAmt;
-      const lineGst = (taxable * (item.gst || 0)) / 100;
-
-      subtotal += lineBase;
-      discountTotal += discountAmt;
-      gstTotal += lineGst;
-
-      return {
-        ...item,
-        unitLabel: item.unitType === 'weight' ? `${item.qty}g` : `${item.qty} pcs`,
-        lineTotal: lineBase,
-        isLoyalty,
-        discountAmt,
-      };
-    });
-
-    const grandTotal = Math.round((subtotal - discountTotal + gstTotal) * 100) / 100;
-    return { computedItems, subtotal, discountTotal, gstTotal, grandTotal };
-  }, [cart, selectedCustomer]);
-
-  // Handle voice payment mode intent coming from Extra Features -> Smart Voice Assistant
-  useEffect(() => {
-    if (!voicePaymentIntent) return;
-    setPaymentMode(voicePaymentIntent.mode || 'Cash');
-    setSubTab('pos');
-    if (voicePaymentIntent.openModal && cart.length > 0) {
-      setCashReceived(String(Math.ceil(totals.grandTotal)));
-      setPaymentModalOpen(true);
-    }
-    showToast(`Switched payment mode to ${voicePaymentIntent.mode}`);
-    if (onClearVoiceIntent) onClearVoiceIntent();
-  }, [voicePaymentIntent]);
-
-  const receivedNum = parseFloat(cashReceived) || 0;
-  const effectivePaid = paymentMode === 'Cash' ? receivedNum : totals.grandTotal;
-  const changeToReturn = paymentMode === 'Cash' && receivedNum > totals.grandTotal ? receivedNum - totals.grandTotal : 0;
-  const pendingDue = paymentMode === 'Cash' && receivedNum < totals.grandTotal ? totals.grandTotal - receivedNum : 0;
-
-  const finalizeBill = () => {
-    if (cart.length === 0) return;
-    if (paymentMode === 'Card') {
-      const digits = cardDetails.number.replace(/\D/g, '');
-      if (digits.length < 12 || !cardDetails.name.trim()) {
-        showToast('Please enter cardholder name and valid card number.', 'error');
-        return;
-      }
-    }
-    const invId = `INV-${1001 + state.invoices.length}`;
-    const today = getPastDateStr(0);
-    const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-    const paidAmount = Math.min(effectivePaid, totals.grandTotal);
-    const status = pendingDue > 0.01 ? 'Partial' : 'Paid';
-    const cardDigits = cardDetails.number.replace(/\D/g, '');
-    const cardLast4 = cardDigits.length >= 4 ? cardDigits.slice(-4) : '';
-    const cardBrand = getCardBrand(cardDigits);
-
-    const newInvoice = {
-      id: invId,
-      date: today,
-      time: timeStr,
-      customerId: selectedCustomer ? selectedCustomer.id : null,
-      customerName: selectedCustomer ? selectedCustomer.name : t.walkIn,
-      items: totals.computedItems,
-      subtotal: totals.subtotal,
-      discountTotal: totals.discountTotal,
-      gstTotal: totals.gstTotal,
-      grandTotal: totals.grandTotal,
-      amountPaid: paidAmount,
-      changeReturned: changeToReturn,
-      pendingDue,
-      paymentMode,
-      upiId: paymentMode === 'UPI' ? state.user.upiId || 'smartbill@upi' : null,
-      upiRef: paymentMode === 'UPI' ? `UPI${Date.now().toString().slice(-8)}` : null,
-      cardHolder: paymentMode === 'Card' ? cardDetails.name.trim() : null,
-      cardLast4: paymentMode === 'Card' ? cardLast4 : null,
-      cardBrand: paymentMode === 'Card' ? cardBrand : null,
-      status,
-    };
-
-    // Update stock
-    const updatedProducts = state.products.map((p) => {
-      const ci = cart.find((item) => item.productId === p.id);
-      if (!ci) return p;
-      const deduct = p.unitType === 'weight' ? ci.qty / 1000 : ci.qty;
-      return { ...p, stock: Math.max(0, Number((p.stock - deduct).toFixed(2))) };
-    });
-
-    // Update customer spend, pending due, and purchase history
-    const updatedCustomers = state.customers.map((c) => {
-      if (!selectedCustomer || c.id !== selectedCustomer.id) return c;
-      const nextHistory = { ...(c.purchaseHistory || {}) };
-      cart.forEach((ci) => {
-        const list = nextHistory[ci.productId] || [];
-        if (!list.includes(today)) nextHistory[ci.productId] = [...list, today];
-      });
-      return {
-        ...c,
-        totalSpend: c.totalSpend + totals.grandTotal,
-        pendingDue: Number((c.pendingDue + pendingDue).toFixed(2)),
-        purchaseHistory: nextHistory,
-      };
-    });
-
-    // Record payment
-    const newPayments =
-      paidAmount > 0
-        ? [
-            {
-              id: `PAY-${Date.now()}`,
-              invoiceId: invId,
-              customerName: newInvoice.customerName,
-              date: today,
-              amount: paidAmount,
-              mode: paymentMode,
-              note: status === 'Paid' ? 'Full Payment' : 'Partial Payment',
-            },
-            ...state.payments,
-          ]
-        : state.payments;
-
-    updateState({
-      invoices: [newInvoice, ...state.invoices],
-      products: updatedProducts,
-      customers: updatedCustomers,
-      payments: newPayments,
-    });
-
-    setCart([]);
-    setCashReceived('');
-    setCardDetails({ name: '', number: '', expiry: '', cvv: '' });
-    setPaymentModalOpen(false);
-    setReceiptInvoice(newInvoice);
-    showToast(`Bill ${invId} generated!`);
-  };
-
-  return (
-    <div className="space-y-4">
-      {/* Sub-tabs */}
-      <div className="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-slate-200 w-fit">
-        <button
-          onClick={() => setSubTab('pos')}
-          className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
-            subTab === 'pos' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          {t.newBill}
-        </button>
-        <button
-          onClick={() => setSubTab('history')}
-          className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
-            subTab === 'history' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          {t.invoiceHistory} ({state.invoices.length})
-        </button>
-      </div>
-
-      {subTab === 'pos' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Left: Product Picker */}
-          <div className="lg:col-span-7 space-y-3">
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t.searchProduct}
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
+        <aside className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-slate-900 text-slate-200 flex flex-col transition-transform duration-200 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}>
+          <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-900/40">
+                <Receipt className="w-5 h-5 text-white" />
               </div>
-              <button
-                onClick={() => setScannerOpen(true)}
-                className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold flex items-center gap-2 shrink-0 hover:bg-slate-800"
-              >
-                <ScanBarcode className="w-4 h-4" />
-                <span className="hidden sm:inline">{t.scanBarcode}</span>
-              </button>
+              <div>
+                <h1 className="font-bold text-white text-base leading-tight tracking-tight">{t.brand}</h1>
+                <p className="text-[10px] text-emerald-400 font-medium leading-tight">Supermarket Edition</p>
+              </div>
             </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {filteredProducts.map((p) => {
-                const isLoyalty = hasSevenDayStreak(selectedCustomer, p.id);
-                return (
-                  <button
-                    key={p.id}
-                    onClick={() => addToCart(p)}
-                    className="text-left bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-500 hover:shadow-sm transition flex flex-col justify-between min-h-[112px]"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-1">
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
-                          {p.unitType === 'weight' ? 'Kg / Grams' : 'Unit'}
-                        </span>
-                        {isLoyalty && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
-                            -20%
-                          </span>
-                        )}
-                      </div>
-                      <p className="font-semibold text-sm text-slate-900 mt-1.5 line-clamp-2">{p.name}</p>
-                    </div>
-                    <div className="flex items-baseline justify-between mt-2">
-                      <span className="font-bold text-emerald-700 text-sm">
-                        {fmt(p.price)}
-                        <span className="text-[10px] font-normal text-slate-500">
-                          {p.unitType === 'weight' ? '/kg' : ''}
-                        </span>
-                      </span>
-                      <span className={`text-[10px] font-medium ${p.stock <= 10 ? 'text-rose-600' : 'text-slate-400'}`}>
-                        {p.stock} {p.unitType === 'weight' ? 'kg' : 'left'}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-white p-1">
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
-          {/* Right: Current Bill Cart */}
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col h-fit sticky top-20">
-            <div className="p-4 border-b border-slate-100">
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">{t.selectCustomer}</label>
+          <div className="px-3 py-3 border-b border-slate-800 space-y-2">
+            <div className="bg-slate-800/80 rounded-lg px-2.5 py-2 border border-slate-700/60">
+              <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Active Business</p>
+              <p className="text-xs font-semibold text-white truncate">{business.name}</p>
+            </div>
+            <div className="relative">
+              <label className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold block mb-1 px-1">Active Branch</label>
               <select
-                value={selectedCustomerId}
-                onChange={(e) => setSelectedCustomerId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                value={activeBranchId}
+                onChange={(e) => {
+                  setActiveBranchId(e.target.value);
+                  notify(`Switched to ${branches.find((b) => b.id === e.target.value)?.name}`);
+                }}
+                className="w-full bg-slate-800 text-white text-xs font-medium rounded-lg px-2.5 py-2 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
-                <option value="">{t.walkIn}</option>
-                {state.customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} {c.purchaseHistory && Object.keys(c.purchaseHistory).length > 0 ? '(Repeat Discount ★)' : ''}
-                  </option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
             </div>
-
-            {/* Cart Items */}
-            <div className="p-4 space-y-2.5 max-h-72 overflow-y-auto">
-              {totals.computedItems.length === 0 ? (
-                <div className="text-center py-8 text-slate-400 text-sm">
-                  Tap a product or scan barcode to add to bill.
-                </div>
-              ) : (
-                totals.computedItems.map((item) => (
-                  <div key={item.productId} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 truncate">{item.name}</p>
-                        <p className="text-xs text-slate-500">
-                          {item.unitLabel} × {fmt(item.price)}
-                          {item.unitType === 'weight' ? '/kg' : ''}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-bold text-sm text-slate-900 tabular-nums">
-                          {fmt(item.lineTotal - item.discountAmt)}
-                        </span>
-                        <button
-                          onClick={() => setCart(cart.filter((c) => c.productId !== item.productId))}
-                          className="text-slate-400 hover:text-rose-600"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                    {item.isLoyalty && (
-                      <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                        <Award className="w-3 h-3" />
-                        {t.loyaltyApplied} (-{fmt(item.discountAmt)})
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* Bill Summary */}
-            <div className="p-4 border-t border-slate-100 space-y-2 text-sm bg-slate-50/60 rounded-b-2xl">
-              <div className="flex justify-between text-slate-600">
-                <span>{t.subtotal}</span>
-                <span className="tabular-nums">{fmt(totals.subtotal)}</span>
-              </div>
-              {totals.discountTotal > 0 && (
-                <div className="flex justify-between text-amber-700 font-semibold">
-                  <span>{t.discount} (Loyalty 20%)</span>
-                  <span className="tabular-nums">-{fmt(totals.discountTotal)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-slate-600">
-                <span>GST (CGST + SGST)</span>
-                <span className="tabular-nums">{fmt(totals.gstTotal)}</span>
-              </div>
-              <div className="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200">
-                <span>{t.grandTotal}</span>
-                <span className="tabular-nums">{fmt(totals.grandTotal)}</span>
-              </div>
-
-              <button
-                disabled={cart.length === 0}
-                onClick={() => {
-                  setCashReceived(String(Math.ceil(totals.grandTotal)));
-                  setPaymentModalOpen(true);
-                }}
-                className="w-full mt-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold text-sm transition shadow-sm"
-              >
-                {t.generateBill}
-              </button>
-            </div>
           </div>
-        </div>
-      ) : (
-        /* Invoice History List */
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
-                <tr>
-                  <th className="px-4 py-3">Invoice</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Total</th>
-                  <th className="px-4 py-3">Paid</th>
-                  <th className="px-4 py-3">Pending</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Receipt</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {state.invoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3">
-                      <p className="font-bold text-slate-900">{inv.id}</p>
-                      <p className="text-xs text-slate-500">{inv.date} · {inv.time}</p>
-                    </td>
-                    <td className="px-4 py-3 font-medium text-slate-800">{inv.customerName}</td>
-                    <td className="px-4 py-3 font-bold tabular-nums">{fmt(inv.grandTotal)}</td>
-                    <td className="px-4 py-3 text-emerald-700 font-semibold tabular-nums">{fmt(inv.amountPaid)}</td>
-                    <td className={`px-4 py-3 font-semibold tabular-nums ${inv.pendingDue > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
-                      {fmt(inv.pendingDue)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${inv.status === 'Paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                        {inv.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => setReceiptInvoice(inv)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700"
-                      >
-                        <Printer className="w-3.5 h-3.5" /> View
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
 
-      {/* Barcode Scanner Modal */}
-      {scannerOpen && (
-        <Modal title={t.scanBarcode} onClose={() => setScannerOpen(false)}>
-          <div className="space-y-3">
-            <div className="h-32 rounded-2xl bg-slate-900 flex flex-col items-center justify-center text-white relative overflow-hidden">
-              <ScanBarcode className="w-10 h-10 text-emerald-400 mb-1" />
-              <p className="text-xs text-slate-300">Tap any product below to simulate scan</p>
-              <div className="absolute inset-x-6 top-1/2 h-0.5 bg-emerald-400/70 animate-pulse" />
-            </div>
-            <div className="space-y-2 max-h-60 overflow-y-auto">
-              {state.products.map((p) => (
+          <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
                 <button
-                  key={p.id}
-                  onClick={() => {
-                    addToCart(p);
-                    setScannerOpen(false);
-                  }}
-                  className="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-emerald-500 text-left"
-                >
-                  <div>
-                    <p className="font-semibold text-sm text-slate-900">{p.name}</p>
-                    <p className="text-xs font-mono text-slate-500">{p.barcode}</p>
-                  </div>
-                  <span className="font-bold text-sm text-emerald-700">{fmt(p.price)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </Modal>
-      )}
-
-      {/* Grams / Weight Calculator Modal */}
-      {gramsModalProduct && (
-        <Modal title={`Enter Weight — ${gramsModalProduct.name}`} onClose={() => setGramsModalProduct(null)}>
-          <p className="text-xs text-slate-500 mb-3">
-            Price: <span className="font-bold text-slate-800">{fmt(gramsModalProduct.price)} / kg</span>
-          </p>
-          <div className="grid grid-cols-4 gap-2 mb-3">
-            {[100, 250, 500, 1000].map((g) => (
-              <button
-                key={g}
-                type="button"
-                onClick={() => setCustomGrams(String(g))}
-                className={`py-2 rounded-xl text-xs font-bold border ${
-                  Number(customGrams) === g
-                    ? 'bg-emerald-600 text-white border-emerald-600'
-                    : 'bg-slate-50 text-slate-700 border-slate-200'
-                }`}
-              >
-                {g === 1000 ? '1 kg' : `${g}g`}
-              </button>
-            ))}
-          </div>
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Custom Grams</label>
-          <input
-            type="number"
-            value={customGrams}
-            onChange={(e) => setCustomGrams(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-lg font-bold mb-3"
-          />
-          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-between mb-4">
-            <span className="text-xs font-semibold text-emerald-800">Calculated Price</span>
-            <span className="text-lg font-extrabold text-emerald-900">
-              {fmt(((parseFloat(customGrams) || 0) * gramsModalProduct.price) / 1000)}
-            </span>
-          </div>
-          <button
-            onClick={() => {
-              const g = parseFloat(customGrams);
-              if (g > 0) {
-                addToCart(gramsModalProduct, g);
-                setGramsModalProduct(null);
-              }
-            }}
-            className="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm"
-          >
-            Add {customGrams || 0}g to Bill
-          </button>
-        </Modal>
-      )}
-
-      {/* Cash / UPI QR / Card Checkout Modal */}
-      {paymentModalOpen && (
-        <Modal title="Complete Bill & Payment" onClose={() => setPaymentModalOpen(false)}>
-          <div className="p-4 rounded-xl bg-slate-900 text-white flex items-center justify-between mb-4">
-            <span className="text-sm text-slate-300">Bill Total</span>
-            <span className="text-2xl font-extrabold tabular-nums">{fmt(totals.grandTotal)}</span>
-          </div>
-
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Payment Mode</label>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { id: 'Cash', icon: Banknote },
-                { id: 'UPI', icon: Smartphone },
-                { id: 'Card', icon: CreditCard },
-              ].map(({ id: mode, icon: ModeIcon }) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setPaymentMode(mode)}
-                  className={`py-2.5 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1.5 ${
-                    paymentMode === mode
-                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  key={item.id}
+                  onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all ${
+                    isActive
+                      ? 'bg-emerald-600 text-white shadow-md shadow-emerald-900/30'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
-                  <ModeIcon className="w-3.5 h-3.5" />
-                  {mode}
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                  {item.id === 'aiAssistant' && (
+                    <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">AI</span>
+                  )}
                 </button>
-              ))}
-            </div>
-          </div>
+              );
+            })}
+          </nav>
 
-          {/* CASH ONLY: Cash Paid + Live Balance / Change to Return */}
-          {paymentMode === 'Cash' && (
-            <div className="mb-5 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">{t.cashReceived}</label>
-                <input
-                  type="number"
-                  value={cashReceived}
-                  onChange={(e) => setCashReceived(e.target.value)}
-                  placeholder="e.g. 500"
-                  className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-xl font-extrabold focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {[100, 200, 500, 1000, 2000].map((amt) => (
-                    <button
-                      key={amt}
-                      type="button"
-                      onClick={() => setCashReceived(String(amt))}
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700"
-                    >
-                      ₹{amt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
-                  <p className="text-[11px] font-semibold text-emerald-700">{t.changeToReturn}</p>
-                  <p className="text-xl font-extrabold text-emerald-800 tabular-nums">{fmt(changeToReturn)}</p>
-                </div>
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-100">
-                  <p className="text-[11px] font-semibold text-rose-700">{t.pendingDue}</p>
-                  <p className="text-xl font-extrabold text-rose-800 tabular-nums">{fmt(pendingDue)}</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* UPI ONLY: Real UPI QR Code Card */}
-          {paymentMode === 'UPI' && (
-            <div className="mb-5">
-              <UpiQrCard
-                upiId={state.user.upiId || 'smartbill@upi'}
-                amount={totals.grandTotal}
-                shopName={state.user.shopName || 'SmartBill'}
-                onCopy={() => showToast('UPI ID copied to clipboard!')}
-              />
-            </div>
-          )}
-
-          {/* CARD ONLY: Secure Card Details Form (Masked last 4 digits stored) */}
-          {paymentMode === 'Card' && (
-            <div className="mb-5 p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700">Enter Card Details</span>
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
-                  {getCardBrand(cardDetails.number)}
+          <div className="p-3 border-t border-slate-800">
+            <button
+              onClick={() => setActiveTab('subscription')}
+              className="w-full text-left bg-gradient-to-r from-emerald-900/60 to-teal-900/60 border border-emerald-700/40 rounded-xl p-2.5 hover:border-emerald-500/60 transition"
+            >
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                  {subPlan === 'trial' ? 'Free Trial' : `${subPlan} Plan`}
                 </span>
+                <CreditCard className="w-3.5 h-3.5 text-emerald-400" />
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Cardholder Name</label>
-                <input
-                  value={cardDetails.name}
-                  onChange={(e) => setCardDetails({ ...cardDetails, name: e.target.value })}
-                  placeholder="e.g. Karthik R"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Card Number</label>
-                <input
-                  value={cardDetails.number}
-                  onChange={(e) => setCardDetails({ ...cardDetails, number: formatCardNumber(e.target.value) })}
-                  placeholder="4532 1234 5678 9010"
-                  maxLength={19}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">Expiry (MM/YY)</label>
-                  <input
-                    value={cardDetails.expiry}
-                    onChange={(e) => {
-                      const d = e.target.value.replace(/\D/g, '').slice(0, 4);
-                      const formatted = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
-                      setCardDetails({ ...cardDetails, expiry: formatted });
-                    }}
-                    placeholder="08/29"
-                    maxLength={5}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">CVV</label>
-                  <input
-                    type="password"
-                    value={cardDetails.cvv}
-                    onChange={(e) => setCardDetails({ ...cardDetails, cvv: e.target.value.replace(/\D/g, '').slice(0, 4) })}
-                    placeholder="•••"
-                    maxLength={4}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-              <p className="text-[10px] text-slate-400">
-                For security, only the masked last 4 digits are saved in the invoice record.
+              <p className="text-xs text-white font-medium truncate">
+                {subPlan === 'trial' ? '5 days remaining' : 'Active Subscription'}
               </p>
-            </div>
-          )}
+            </button>
+          </div>
+        </aside>
 
-          <button
-            onClick={finalizeBill}
-            className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm"
-          >
-            {paymentMode === 'UPI' ? 'Confirm UPI Payment & Generate Invoice' : paymentMode === 'Card' ? 'Confirm Card Payment & Generate Invoice' : 'Confirm & Generate Invoice'}
-          </button>
-        </Modal>
-      )}
+        <div className="flex-1 flex flex-col min-w-0">
+          <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">
+                  {navItems.find((n) => n.id === activeTab)?.label || t.dashboard}
+                </h2>
+                <p className="text-[11px] text-slate-500 hidden sm:block truncate">
+                  {activeBranch.name} • GSTIN: {business.gstin} • FY {business.financialYear}
+                </p>
+              </div>
+            </div>
 
-      {/* Receipt Preview Modal */}
-      {receiptInvoice && (
-        <Modal title={`Receipt ${receiptInvoice.id}`} onClose={() => setReceiptInvoice(null)}>
-          <div className="font-mono text-xs bg-slate-50 p-4 rounded-xl border border-dashed border-slate-300 space-y-2">
-            <div className="text-center border-b border-dashed border-slate-300 pb-2">
-              <p className="font-bold text-sm text-slate-900">{state.user.shopName}</p>
-              <p className="text-slate-500">{state.user.address}</p>
-              <p className="text-slate-500">GSTIN: {state.user.gstin}</p>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>Bill: {receiptInvoice.id}</span>
-              <span>{receiptInvoice.date}</span>
-            </div>
-            <div className="text-slate-600">Customer: {receiptInvoice.customerName}</div>
-            <div className="border-t border-b border-dashed border-slate-300 py-2 space-y-1">
-              {receiptInvoice.items.map((it, i) => (
-                <div key={i} className="flex justify-between">
-                  <span>
-                    {it.name} ({it.unitLabel})
-                  </span>
-                  <span>{fmt(it.lineTotal - (it.discountAmt || 0))}</span>
-                </div>
-              ))}
-            </div>
-            <div className="flex justify-between font-bold text-sm text-slate-900">
-              <span>Grand Total</span>
-              <span>{fmt(receiptInvoice.grandTotal)}</span>
-            </div>
-            <div className="flex justify-between text-slate-600">
-              <span>Paid ({receiptInvoice.paymentMode})</span>
-              <span>{fmt(receiptInvoice.amountPaid)}</span>
-            </div>
-            {receiptInvoice.paymentMode === 'Cash' && receiptInvoice.changeReturned > 0 && (
-              <div className="flex justify-between text-emerald-700 font-bold">
-                <span>Change Returned</span>
-                <span>{fmt(receiptInvoice.changeReturned)}</span>
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <div className="hidden md:flex items-center gap-1.5 bg-slate-100 rounded-lg px-2 py-1 border border-slate-200">
+                <Shield className="w-3.5 h-3.5 text-emerald-600" />
+                <select
+                  value={role}
+                  onChange={(e) => {
+                    setRole(e.target.value);
+                    notify(`Role switched to ${e.target.value} (RBAC Demo)`);
+                  }}
+                  className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
+                  title="Switch User Role (RBAC Demo)"
+                >
+                  <option value="Owner">Owner</option>
+                  <option value="Manager">Manager</option>
+                  <option value="Billing Staff">Billing Staff</option>
+                  <option value="Accountant/CA">Accountant/CA</option>
+                </select>
               </div>
-            )}
-            {receiptInvoice.paymentMode === 'UPI' && (
-              <div className="pt-1 border-t border-dashed border-slate-200 space-y-1 text-indigo-800">
-                <div className="flex justify-between">
-                  <span>UPI ID:</span>
-                  <span>{receiptInvoice.upiId || state.user.upiId || 'smartbill@upi'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Ref ID:</span>
-                  <span>{receiptInvoice.upiRef || 'UPI-VERIFIED'}</span>
-                </div>
+
+              <div className="flex items-center gap-1 bg-slate-100 rounded-lg px-2 py-1 border border-slate-200">
+                <Globe className="w-3.5 h-3.5 text-slate-500" />
+                <select
+                  value={lang}
+                  onChange={(e) => setLang(e.target.value)}
+                  className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
+                >
+                  <option value="en">EN</option>
+                  <option value="ta">தமிழ்</option>
+                  <option value="hi">हिन्दी</option>
+                  <option value="te">తెలుగు</option>
+                </select>
               </div>
-            )}
-            {receiptInvoice.paymentMode === 'Card' && receiptInvoice.cardLast4 && (
-              <div className="pt-1 border-t border-dashed border-slate-200 space-y-1 text-slate-700">
-                <div className="flex justify-between">
-                  <span>Card ({receiptInvoice.cardBrand || 'Card'}):</span>
-                  <span>**** **** **** {receiptInvoice.cardLast4}</span>
-                </div>
-                {receiptInvoice.cardHolder && (
-                  <div className="flex justify-between">
-                    <span>Holder:</span>
-                    <span>{receiptInvoice.cardHolder}</span>
+
+              <div className="relative">
+                <button
+                  onClick={() => setNotifOpen(!notifOpen)}
+                  className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition"
+                >
+                  <Bell className="w-5 h-5" />
+                  {unreadNotifs > 0 && (
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white" />
+                  )}
+                </button>
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 overflow-hidden">
+                    <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                      <span className="font-bold text-sm text-slate-900">Notifications</span>
+                      <button
+                        onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))}
+                        className="text-xs text-emerald-600 font-medium hover:underline"
+                      >
+                        Mark all read
+                      </button>
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                      {notifications.map((n) => (
+                        <div key={n.id} className={`p-3.5 text-xs ${n.read ? 'bg-white' : 'bg-emerald-50/40'}`}>
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="font-semibold text-slate-800">{n.title}</p>
+                            <span className="text-[10px] text-slate-400 shrink-0">{n.time}</span>
+                          </div>
+                          <p className="text-slate-600 mt-1">{n.msg}</p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
+
+              <button
+                onClick={() => { if (!guardReadOnly()) setShowInvoiceModal(true); }}
+                className="hidden sm:flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{t.newInvoice}</span>
+              </button>
+
+              <button
+                onClick={handleLogout}
+                title="Logout"
+                className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          </header>
+
+          <main className="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto">
+            {activeTab === 'dashboard' && (
+              <DashboardModule
+                t={t}
+                dateFilter={dateFilter}
+                setDateFilter={setDateFilter}
+                todaySales={todaySales}
+                totalSales={totalSales}
+                issuedCount={issuedInvoices.length}
+                totalPurchases={totalPurchases}
+                totalExpenses={totalExpenses}
+                pendingPayments={pendingCustomerPayments}
+                availableStock={availableStockUnits}
+                lowStockProducts={lowStockProducts}
+                activeBranchId={activeBranchId}
+                invoices={invoices}
+                categoryChartData={categoryChartData}
+                onNewInvoice={() => { if (!guardReadOnly()) setShowInvoiceModal(true); }}
+                onAddProduct={() => { if (!guardReadOnly()) { setEditingProduct(null); setShowProductModal(true); } }}
+                onRecordExpense={() => { if (!guardReadOnly()) setShowExpenseModal(true); }}
+                onRestock={(prod) => {
+                  if (guardReadOnly()) return;
+                  setShowAdjustModal(prod);
+                }}
+                onViewInvoice={(inv) => setPreviewInvoice(inv)}
+              />
             )}
-            {receiptInvoice.pendingDue > 0 && (
-              <div className="flex justify-between text-rose-600 font-bold">
-                <span>Pending Due</span>
-                <span>{fmt(receiptInvoice.pendingDue)}</span>
-              </div>
+
+            {activeTab === 'products' && (
+              <ProductsModule
+                products={products}
+                activeBranchId={activeBranchId}
+                role={role}
+                onAdd={() => { if (!guardReadOnly()) { setEditingProduct(null); setShowProductModal(true); } }}
+                onEdit={(p) => { if (!guardReadOnly()) { setEditingProduct(p); setShowProductModal(true); } }}
+                onDelete={(id) => {
+                  if (guardReadOnly()) return;
+                  setProducts((prev) => prev.filter((p) => p.id !== id));
+                  addAudit('Deleted a product from catalog');
+                  notify('Product removed');
+                }}
+              />
             )}
-          </div>
-          <button
-            onClick={() => window.print()}
-            className="w-full mt-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold flex items-center justify-center gap-2"
-          >
-            <Printer className="w-4 h-4" /> Print / Save Receipt
-          </button>
-        </Modal>
-      )}
-    </div>
-  );
-}
 
-// ============================================================================
-// 8. PRODUCT & STOCK VIEW
-// ============================================================================
-function StockView({ state, t, updateState, showToast }) {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState({
-    name: '',
-    barcode: '',
-    category: 'Essentials',
-    unitType: 'unit',
-    price: '',
-    gst: '5',
-    stock: '',
-  });
+            {activeTab === 'billing' && (
+              <BillingModule
+                invoices={invoices}
+                onNewInvoice={() => { if (!guardReadOnly()) setShowInvoiceModal(true); }}
+                onPreview={(inv) => setPreviewInvoice(inv)}
+                onRecordPayment={(inv) => { if (!guardReadOnly()) setPaymentModalInv(inv); }}
+                onIssueDraft={(draft) => {
+                  if (guardReadOnly()) return;
+                  for (const item of draft.items) {
+                    const prod = products.find((p) => p.id === item.productId);
+                    if (prod && (prod.stock[draft.branchId] || 0) < item.qty) {
+                      notify(`Cannot issue: Insufficient stock for ${prod.name}`, 'error');
+                      return;
+                    }
+                  }
+                  const officialNo = `${business.invoicePrefix}${String(invoiceSeq).padStart(4, '0')}`;
+                  setInvoiceSeq((s) => s + 1);
+                  setInvoices((prev) => prev.map((i) => i.id === draft.id ? { ...i, invoiceNo: officialNo, status: 'Issued', paymentStatus: 'Unpaid' } : i));
+                  setProducts((prev) => prev.map((p) => {
+                    const line = draft.items.find((li) => li.productId === p.id);
+                    if (!line) return p;
+                    return { ...p, stock: { ...p.stock, [draft.branchId]: (p.stock[draft.branchId] || 0) - line.qty } };
+                  }));
+                  const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+                  const newMoves = draft.items.map((li, idx) => ({
+                    id: `m-${Date.now()}-${idx}`, timestamp: now, product: li.name, branch: activeBranch.name,
+                    type: 'Sale', qtyChange: -li.qty, ref: officialNo, user: role, reason: 'Draft Converted & Issued'
+                  }));
+                  setMovements((prev) => [...newMoves, ...prev]);
+                  addAudit(`Issued draft invoice as ${officialNo} for ${formatINR(draft.total)}`);
+                  notify(`Issued Official Invoice ${officialNo} & deducted stock`);
+                }}
+              />
+            )}
 
-  const openAdd = () => {
-    setEditingId(null);
-    setForm({ name: '', barcode: `890${Math.floor(1000000 + Math.random() * 9000000)}`, category: 'Essentials', unitType: 'unit', price: '', gst: '5', stock: '' });
-    setModalOpen(true);
-  };
+            {activeTab === 'customers' && (
+              <CustomersModule
+                customers={customers}
+                invoices={invoices}
+                onAddCustomer={() => { if (!guardReadOnly()) setShowCustomerModal(true); }}
+                onOpenLedger={(c) => setLedgerCustomer(c)}
+                onRecordPayment={(inv) => { if (!guardReadOnly()) setPaymentModalInv(inv); }}
+              />
+            )}
 
-  const openEdit = (p) => {
-    setEditingId(p.id);
-    setForm({ ...p, price: String(p.price), gst: String(p.gst), stock: String(p.stock) });
-    setModalOpen(true);
-  };
+            {activeTab === 'inventory' && (
+              <InventoryModule
+                products={products}
+                activeBranchId={activeBranchId}
+                branches={branches}
+                movements={movements}
+                onAdjust={(p) => { if (!guardReadOnly()) setShowAdjustModal(p); }}
+                onTransfer={() => { if (!guardReadOnly()) setShowTransferModal(true); }}
+              />
+            )}
 
-  const saveProduct = (e) => {
-    e.preventDefault();
-    const payload = {
-      id: editingId || `p-${Date.now()}`,
-      name: form.name,
-      barcode: form.barcode,
-      category: form.category,
-      unitType: form.unitType,
-      price: parseFloat(form.price) || 0,
-      gst: parseFloat(form.gst) || 0,
-      stock: parseFloat(form.stock) || 0,
-    };
-    const next = editingId
-      ? state.products.map((p) => (p.id === editingId ? payload : p))
-      : [payload, ...state.products];
-    updateState({ products: next });
-    setModalOpen(false);
-    showToast(editingId ? 'Product updated.' : 'Product added.');
-  };
+            {activeTab === 'suppliers' && (
+              <SuppliersModule
+                suppliers={suppliers}
+                purchases={purchases}
+                onNewPurchase={() => { if (!guardReadOnly()) setShowPurchaseModal(true); }}
+                onPaySupplier={(supId, amount) => {
+                  if (guardReadOnly()) return;
+                  setSuppliers((prev) => prev.map((s) => s.id === supId ? { ...s, payable: Math.max(0, s.payable - amount) } : s));
+                  addAudit(`Recorded supplier payment of ${formatINR(amount)}`);
+                  notify(`Recorded payment of ${formatINR(amount)} to supplier`);
+                }}
+              />
+            )}
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-600">{state.products.length} products in inventory</p>
-        <button
-          onClick={openAdd}
-          className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center gap-2 hover:bg-emerald-700"
-        >
-          <Plus className="w-4 h-4" />
-          {t.addProduct}
-        </button>
-      </div>
+            {activeTab === 'expenses' && (
+              <ExpensesModule
+                expenses={expenses}
+                onAddExpense={() => { if (!guardReadOnly()) setShowExpenseModal(true); }}
+                onDeleteExpense={async (id) => {
+                  if (guardReadOnly()) return;
+                  setExpenses((prev) => prev.filter((e) => e.id !== id));
+                  if (sessionToken && cloudBusinessId) {
+                    await supabaseDb('DELETE', 'expenses', null, `?id=eq.${id}`, sessionToken);
+                  }
+                  notify('Expense entry deleted');
+                }}
+              />
+            )}
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
-              <tr>
-                <th className="px-4 py-3">Product</th>
-                <th className="px-4 py-3">Barcode</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Price</th>
-                <th className="px-4 py-3">GST</th>
-                <th className="px-4 py-3">Stock</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {state.products.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-semibold text-slate-900">{p.name}</td>
-                  <td className="px-4 py-3 font-mono text-xs text-slate-500">{p.barcode}</td>
-                  <td className="px-4 py-3 text-xs">{p.unitType === 'weight' ? 'Grams / Kg' : 'Piece'}</td>
-                  <td className="px-4 py-3 font-bold tabular-nums">
-                    {fmt(p.price)}
-                    {p.unitType === 'weight' ? '/kg' : ''}
-                  </td>
-                  <td className="px-4 py-3 text-xs">{p.gst}%</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                        p.stock <= 10 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
-                      }`}
-                    >
-                      {p.stock} {p.unitType === 'weight' ? 'kg' : 'pcs'} · {p.stock <= 10 ? t.lowStock : t.inStock}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button onClick={() => openEdit(p)} className="text-indigo-600 hover:underline text-xs font-semibold">
-                      {t.edit}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            {activeTab === 'reports' && (
+              <ReportsModule
+                invoices={issuedInvoices}
+                products={products}
+                customers={customers}
+                purchases={purchases}
+                expenses={expenses}
+                activeBranchId={activeBranchId}
+                onExportCSV={exportCSV}
+              />
+            )}
+
+            {activeTab === 'branches' && (
+              <BranchesStaffModule
+                branches={branches}
+                staff={staff}
+                onAddBranch={() => { if (!guardReadOnly()) setShowBranchModal(true); }}
+                onInviteStaff={() => { if (!guardReadOnly()) setShowStaffModal(true); }}
+              />
+            )}
+
+            {activeTab === 'rewards' && (
+              <RewardsModule
+                rewards={rewards}
+                customers={customers}
+                onToggle={(id) => {
+                  if (guardReadOnly()) return;
+                  setRewards((prev) => prev.map((r) => r.id === id ? { ...r, active: !r.active } : r));
+                  notify('Reward rule status updated');
+                }}
+                onCreate={() => { if (!guardReadOnly()) setShowRewardModal(true); }}
+              />
+            )}
+
+            {activeTab === 'aiAssistant' && (
+              <AIAssistantModule
+                todaySales={todaySales}
+                totalSales={totalSales}
+                totalPurchases={totalPurchases}
+                totalExpenses={totalExpenses}
+                lowStockProducts={lowStockProducts}
+                pendingCustomerPayments={pendingCustomerPayments}
+                issuedInvoices={issuedInvoices}
+                customers={customers}
+                activeBranchId={activeBranchId}
+                onPrepareInvoice={() => {
+                  if (!guardReadOnly()) setShowInvoiceModal(true);
+                }}
+              />
+            )}
+
+            {activeTab === 'subscription' && (
+              <SubscriptionModule
+                subPlan={subPlan}
+                setSubPlan={setSubPlan}
+                billingCycle={billingCycle}
+                setBillingCycle={setBillingCycle}
+                readOnlyMode={readOnlyMode}
+                setReadOnlyMode={setReadOnlyMode}
+                onActivate={(plan) => setCheckoutPlan({ plan, cycle: billingCycle })}
+              />
+            )}
+
+            {activeTab === 'settings' && (
+              <SettingsModule
+                business={business}
+                setBusiness={setBusiness}
+                audits={audits}
+                onSave={() => {
+                  if (guardReadOnly()) return;
+                  addAudit('Updated business profile & invoice settings');
+                  notify('Business settings saved successfully');
+                }}
+                onResetAllData={handleResetAllData}
+              />
+            )}
+          </main>
         </div>
       </div>
 
-      {modalOpen && (
-        <Modal title={editingId ? 'Edit Product' : 'Add Product'} onClose={() => setModalOpen(false)}>
-          <form onSubmit={saveProduct} className="space-y-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Product Name</label>
-              <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Barcode</label>
-                <input required value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Unit Type</label>
-                <select value={form.unitType} onChange={(e) => setForm({ ...form, unitType: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-                  <option value="unit">Piece / Unit</option>
-                  <option value="weight">Grams / Kg</option>
-                </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Price (₹)</label>
-                <input required type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">GST %</label>
-                <input type="number" value={form.gst} onChange={(e) => setForm({ ...form, gst: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Stock Qty</label>
-                <input required type="number" step="0.01" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-            </div>
-            <button type="submit" className="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 mt-2">
-              {t.save}
-            </button>
-          </form>
-        </Modal>
+      {/* --- MODALS --- */}
+      {showProductModal && (
+        <ProductModal
+          product={editingProduct}
+          activeBranchId={activeBranchId}
+          onClose={() => setShowProductModal(false)}
+          onSave={async (prod) => {
+            if (editingProduct) {
+              setProducts((prev) => prev.map((p) => p.id === prod.id ? prod : p));
+              if (sessionToken && cloudBusinessId) {
+                await supabaseDb(
+                  'PATCH',
+                  'products',
+                  {
+                    name: prod.name,
+                    sku: prod.sku,
+                    category: prod.category,
+                    selling_price: prod.sellingPrice,
+                    purchase_price: prod.purchasePrice,
+                    gst_rate: prod.gstRate,
+                    hsn: prod.hsn,
+                    unit: prod.unit,
+                    stock: prod.stock,
+                    min_stock: prod.minStock
+                  },
+                  `?id=eq.${prod.id}`,
+                  sessionToken
+                );
+              }
+              addAudit(`Updated product: ${prod.name}`);
+              notify('Product updated');
+            } else {
+              let savedId = `p-${Date.now()}`;
+              if (sessionToken && currentUser?.id && cloudBusinessId) {
+                const { data: created } = await supabaseDb(
+                  'POST',
+                  'products',
+                  {
+                    owner_id: currentUser.id,
+                    business_id: cloudBusinessId,
+                    name: prod.name,
+                    sku: prod.sku,
+                    barcode: prod.barcode || '',
+                    category: prod.category,
+                    selling_price: prod.sellingPrice,
+                    purchase_price: prod.purchasePrice,
+                    gst_rate: prod.gstRate,
+                    hsn: prod.hsn || '',
+                    unit: prod.unit || 'pack',
+                    stock: prod.stock || { [activeBranchId]: 10 },
+                    min_stock: prod.minStock || 5
+                  },
+                  '',
+                  sessionToken
+                );
+                if (created?.[0]?.id) savedId = created[0].id;
+              }
+              setProducts((prev) => [{ ...prod, id: savedId }, ...prev]);
+              addAudit(`Added new product: ${prod.name}`);
+              notify('Product added & synced to cloud');
+            }
+            setShowProductModal(false);
+          }}
+        />
+      )}
+
+      {showInvoiceModal && (
+        <NewInvoiceModal
+          business={business}
+          activeBranch={activeBranch}
+          products={products}
+          customers={customers}
+          rewards={rewards}
+          invoiceSeq={invoiceSeq}
+          onClose={() => setShowInvoiceModal(false)}
+          onSave={async (invData, isDraft) => {
+            if (!isDraft) {
+              for (const item of invData.items) {
+                const prod = products.find((p) => p.id === item.productId);
+                if (prod && (prod.stock[activeBranchId] || 0) < item.qty) {
+                  notify(`Negative stock blocked: Only ${prod.stock[activeBranchId] || 0} available for ${prod.name}`, 'error');
+                  return;
+                }
+              }
+              const officialNo = `${business.invoicePrefix}${String(invoiceSeq).padStart(4, '0')}`;
+              setInvoiceSeq((s) => s + 1);
+              let savedInvId = `inv-${Date.now()}`;
+              const paymentStatus = invData.amountPaid >= invData.total ? 'Paid' : invData.amountPaid > 0 ? 'Partial' : 'Unpaid';
+              if (sessionToken && currentUser?.id && cloudBusinessId) {
+                const { data: created } = await supabaseDb(
+                  'POST',
+                  'invoices',
+                  {
+                    owner_id: currentUser.id,
+                    business_id: cloudBusinessId,
+                    invoice_no: officialNo,
+                    date: invData.date,
+                    customer_name: invData.customerName,
+                    is_igst: invData.isIgst,
+                    items: invData.items,
+                    discount: invData.discount,
+                    reward_applied: invData.rewardApplied,
+                    taxable_amount: invData.taxableAmount,
+                    cgst: invData.cgst,
+                    sgst: invData.sgst,
+                    igst: invData.igst,
+                    total: invData.total,
+                    amount_paid: invData.amountPaid,
+                    status: 'Issued',
+                    payment_status: paymentStatus,
+                    payments: invData.payments || []
+                  },
+                  '',
+                  sessionToken
+                );
+                if (created?.[0]?.id) savedInvId = created[0].id;
+              }
+              const finalInv = { ...invData, id: savedInvId, invoiceNo: officialNo, status: 'Issued', paymentStatus };
+              setInvoices((prev) => [finalInv, ...prev]);
+
+              setProducts((prev) => prev.map((p) => {
+                const line = invData.items.find((li) => li.productId === p.id);
+                if (!line) return p;
+                const newQty = (p.stock[activeBranchId] || 0) - line.qty;
+                if (newQty <= p.minStock) {
+                  addNotification('Low Stock Alert', `${p.name} dropped to ${newQty} ${p.unit} in ${activeBranch.name}.`, 'warning');
+                }
+                return { ...p, stock: { ...p.stock, [activeBranchId]: newQty } };
+              }));
+
+              setCustomers((prev) => prev.map((c) => c.id === invData.customerId ? {
+                ...c,
+                totalPurchases: c.totalPurchases + finalInv.total,
+                totalPaid: c.totalPaid + finalInv.amountPaid,
+                rewardsEarned: invData.rewardApplied ? c.rewardsEarned + 1 : c.rewardsEarned
+              } : c));
+
+              const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+              setMovements((prev) => [
+                ...invData.items.map((li, idx) => ({
+                  id: `m-${Date.now()}-${idx}`, timestamp: now, product: li.name, branch: activeBranch.name,
+                  type: 'Sale', qtyChange: -li.qty, ref: officialNo, user: role, reason: 'Invoice Issued'
+                })),
+                ...prev
+              ]);
+
+              addAudit(`Issued GST Invoice ${officialNo} (${formatINR(finalInv.total)})`);
+              notify(`Invoice ${officialNo} issued & synced to cloud`);
+              setShowInvoiceModal(false);
+              setPreviewInvoice(finalInv);
+            } else {
+              const draftNo = `DRAFT-${Math.floor(100 + Math.random() * 899)}`;
+              const draftInv = { ...invData, id: `inv-${Date.now()}`, invoiceNo: draftNo, status: 'Draft', paymentStatus: 'Draft', amountPaid: 0, payments: [] };
+              setInvoices((prev) => [draftInv, ...prev]);
+              addAudit(`Saved draft invoice ${draftNo} (no stock deducted)`);
+              notify(`Saved ${draftNo} as Draft (stock untouched)`);
+              setShowInvoiceModal(false);
+            }
+          }}
+        />
+      )}
+
+      {previewInvoice && (
+        <InvoicePreviewModal
+          invoice={previewInvoice}
+          business={business}
+          branch={branches.find((b) => b.id === previewInvoice.branchId) || activeBranch}
+          onClose={() => setPreviewInvoice(null)}
+        />
+      )}
+
+      {paymentModalInv && (
+        <PaymentModal
+          invoice={paymentModalInv}
+          onClose={() => setPaymentModalInv(null)}
+          onSave={(amount, method) => {
+            const newPaid = Math.min(paymentModalInv.total, paymentModalInv.amountPaid + amount);
+            const newStatus = newPaid >= paymentModalInv.total ? 'Paid' : 'Partial';
+            setInvoices((prev) => prev.map((i) => i.id === paymentModalInv.id ? {
+              ...i,
+              amountPaid: newPaid,
+              paymentStatus: newStatus,
+              payments: [...(i.payments || []), { date: todayStr, amount, method }]
+            } : i));
+            setCustomers((prev) => prev.map((c) => c.id === paymentModalInv.customerId ? { ...c, totalPaid: c.totalPaid + amount } : c));
+            addAudit(`Recorded ${method} payment of ${formatINR(amount)} for ${paymentModalInv.invoiceNo}`);
+            notify(`Recorded ${formatINR(amount)} (${method}). Invoice is now ${newStatus}.`);
+            setPaymentModalInv(null);
+          }}
+        />
+      )}
+
+      {ledgerCustomer && (
+        <CustomerLedgerModal
+          customer={ledgerCustomer}
+          invoices={invoices.filter((i) => i.customerId === ledgerCustomer.id)}
+          onClose={() => setLedgerCustomer(null)}
+          onRecordPayment={(inv) => {
+            setLedgerCustomer(null);
+            setPaymentModalInv(inv);
+          }}
+        />
+      )}
+
+      {showExpenseModal && (
+        <SimpleExpenseModal
+          onClose={() => setShowExpenseModal(false)}
+          onSave={async (exp) => {
+            let savedId = `e-${Date.now()}`;
+            if (sessionToken && currentUser?.id && cloudBusinessId) {
+              const { data: created } = await supabaseDb(
+                'POST',
+                'expenses',
+                {
+                  owner_id: currentUser.id,
+                  business_id: cloudBusinessId,
+                  date: exp.date,
+                  category: exp.category,
+                  amount: exp.amount,
+                  description: exp.description || '',
+                  ref: exp.ref || ''
+                },
+                '',
+                sessionToken
+              );
+              if (created?.[0]?.id) savedId = created[0].id;
+            }
+            setExpenses((prev) => [{ ...exp, id: savedId }, ...prev]);
+            addAudit(`Recorded expense: ${exp.category} (${formatINR(exp.amount)})`);
+            notify('Expense recorded & synced to cloud');
+            setShowExpenseModal(false);
+          }}
+        />
+      )}
+
+      {showAdjustModal && (
+        <StockAdjustModal
+          product={showAdjustModal}
+          branch={activeBranch}
+          onClose={() => setShowAdjustModal(null)}
+          onSave={(qtyChange, reason) => {
+            const current = showAdjustModal.stock[activeBranchId] || 0;
+            const next = Math.max(0, current + qtyChange);
+            setProducts((prev) => prev.map((p) => p.id === showAdjustModal.id ? { ...p, stock: { ...p.stock, [activeBranchId]: next } } : p));
+            const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+            setMovements((prev) => [{
+              id: `m-${Date.now()}`, timestamp: now, product: showAdjustModal.name, branch: activeBranch.name,
+              type: 'Adjustment', qtyChange, ref: `ADJ-${Math.floor(100 + Math.random() * 899)}`, user: role, reason
+            }, ...prev]);
+            addAudit(`Adjusted stock for ${showAdjustModal.name} (${qtyChange >= 0 ? '+' : ''}${qtyChange}) — ${reason}`);
+            notify(`Stock adjusted to ${next} ${showAdjustModal.unit}`);
+            setShowAdjustModal(null);
+          }}
+        />
+      )}
+
+      {showTransferModal && (
+        <StockTransferModal
+          products={products}
+          branches={branches}
+          onClose={() => setShowTransferModal(false)}
+          onTransfer={(prodId, fromBr, toBr, qty) => {
+            const prod = products.find((p) => p.id === prodId);
+            if (!prod || (prod.stock[fromBr] || 0) < qty) {
+              notify('Insufficient stock in source branch', 'error');
+              return;
+            }
+            setProducts((prev) => prev.map((p) => p.id === prodId ? {
+              ...p,
+              stock: { ...p.stock, [fromBr]: (p.stock[fromBr] || 0) - qty, [toBr]: (p.stock[toBr] || 0) + qty }
+            } : p));
+            const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+            const fromName = branches.find((b) => b.id === fromBr)?.name;
+            const toName = branches.find((b) => b.id === toBr)?.name;
+            setMovements((prev) => [{
+              id: `m-${Date.now()}`, timestamp: now, product: prod.name, branch: `${fromName} → ${toName}`,
+              type: 'Transfer', qtyChange: qty, ref: `TRF-${Math.floor(100 + Math.random() * 899)}`, user: role, reason: 'Branch Stock Transfer'
+            }, ...prev]);
+            addAudit(`Transferred ${qty} ${prod.unit} of ${prod.name} from ${fromName} to ${toName}`);
+            notify(`Transferred ${qty} units to ${toName}`);
+            setShowTransferModal(false);
+          }}
+        />
+      )}
+
+      {showPurchaseModal && (
+        <NewPurchaseModal
+          suppliers={suppliers}
+          products={products}
+          activeBranch={activeBranch}
+          onClose={() => setShowPurchaseModal(false)}
+          onSave={(supId, prodId, qty, cost) => {
+            const sup = suppliers.find((s) => s.id === supId);
+            const prod = products.find((p) => p.id === prodId);
+            const total = qty * cost;
+            const ref = `PO-2026-${Math.floor(100 + Math.random() * 899)}`;
+            setPurchases((prev) => [{
+              id: `po-${Date.now()}`, ref, date: todayStr, supplierId: supId, supplierName: sup.name,
+              branchId: activeBranchId, items: `${prod.name} (${qty} ${prod.unit})`, total, paid: 0, status: 'Unpaid'
+            }, ...prev]);
+            setSuppliers((prev) => prev.map((s) => s.id === supId ? { ...s, totalPurchased: s.totalPurchased + total, payable: s.payable + total } : s));
+            setProducts((prev) => prev.map((p) => p.id === prodId ? { ...p, stock: { ...p.stock, [activeBranchId]: (p.stock[activeBranchId] || 0) + qty } } : p));
+            const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+            setMovements((prev) => [{
+              id: `m-${Date.now()}`, timestamp: now, product: prod.name, branch: activeBranch.name,
+              type: 'Purchase', qtyChange: qty, ref, user: role, reason: `Supplier: ${sup.name}`
+            }, ...prev]);
+            addAudit(`Recorded purchase ${ref} from ${sup.name} (+${qty} ${prod.name})`);
+            notify(`Purchase saved & +${qty} stock added to ${activeBranch.name}`);
+            setShowPurchaseModal(false);
+          }}
+        />
+      )}
+
+      {showCustomerModal && (
+        <SimpleCustomerModal
+          onClose={() => setShowCustomerModal(false)}
+          onSave={async (c) => {
+            let savedId = `c-${Date.now()}`;
+            if (sessionToken && currentUser?.id && cloudBusinessId) {
+              const { data: created } = await supabaseDb(
+                'POST',
+                'customers',
+                {
+                  owner_id: currentUser.id,
+                  business_id: cloudBusinessId,
+                  name: c.name,
+                  phone: c.phone || '',
+                  email: c.email || '',
+                  address: c.address || '',
+                  gstin: c.gstin || '',
+                  total_purchases: 0,
+                  total_paid: 0,
+                  rewards_earned: 0
+                },
+                '',
+                sessionToken
+              );
+              if (created?.[0]?.id) savedId = created[0].id;
+            }
+            setCustomers((prev) => [{ ...c, id: savedId, totalPurchases: 0, totalPaid: 0, rewardsEarned: 0 }, ...prev]);
+            addAudit(`Added new customer: ${c.name}`);
+            notify('Customer added & synced to cloud');
+            setShowCustomerModal(false);
+          }}
+        />
+      )}
+
+      {showStaffModal && (
+        <SimpleStaffModal
+          branches={branches}
+          onClose={() => setShowStaffModal(false)}
+          onSave={(st) => {
+            setStaff((prev) => [{ ...st, id: `st-${Date.now()}`, status: 'Invited' }, ...prev]);
+            addAudit(`Invited staff member ${st.name} as ${st.role}`);
+            addNotification('Staff Invitation Sent', `Invitation sent to ${st.email} (${st.role}).`, 'info');
+            notify(`Invitation sent to ${st.email}`);
+            setShowStaffModal(false);
+          }}
+        />
+      )}
+
+      {showBranchModal && (
+        <SimpleBranchModal
+          onClose={() => setShowBranchModal(false)}
+          onSave={(br) => {
+            const newId = `br-${Date.now()}`;
+            setBranches((prev) => [...prev, { ...br, id: newId, staffCount: 1 }]);
+            setProducts((prev) => prev.map((p) => ({ ...p, stock: { ...p.stock, [newId]: 0 } })));
+            addAudit(`Added new branch: ${br.name}`);
+            notify(`Branch "${br.name}" created`);
+            setShowBranchModal(false);
+          }}
+        />
+      )}
+
+      {showRewardModal && (
+        <SimpleRewardModal
+          products={products}
+          onClose={() => setShowRewardModal(false)}
+          onSave={(rule) => {
+            const prod = products.find((p) => p.id === rule.productId);
+            setRewards((prev) => [{ ...rule, id: `r-${Date.now()}`, productName: prod.name, active: true, redeemedCount: 0 }, ...prev]);
+            addAudit(`Created Smart Reward rule for ${prod.name}`);
+            notify('Smart Reward rule created');
+            setShowRewardModal(false);
+          }}
+        />
+      )}
+
+      {checkoutPlan && (
+        <SubscriptionCheckoutModal
+          plan={checkoutPlan.plan}
+          cycle={checkoutPlan.cycle}
+          business={business}
+          onClose={() => setCheckoutPlan(null)}
+          onSuccess={handlePaymentSuccess}
+        />
       )}
     </div>
   );
 }
 
-// ============================================================================
-// 9. CUSTOMERS VIEW (WITH 7-DAY STREAK LOYALTY INDICATOR)
-// ============================================================================
-function CustomersView({ state, t, updateState, showToast }) {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState({ name: '', phone: '' });
-
-  const addCustomer = (e) => {
-    e.preventDefault();
-    const newC = {
-      id: `c-${Date.now()}`,
-      name: form.name,
-      phone: form.phone,
-      totalSpend: 0,
-      pendingDue: 0,
-      purchaseHistory: {},
-    };
-    updateState({ customers: [newC, ...state.customers] });
-    setModalOpen(false);
-    setForm({ name: '', phone: '' });
-    showToast('Customer added!');
-  };
+// =====================================================================
+// MODULE 1: DASHBOARD
+// =====================================================================
+function DashboardModule({
+  t,
+  dateFilter,
+  setDateFilter,
+  todaySales,
+  totalSales,
+  issuedCount,
+  totalPurchases,
+  totalExpenses,
+  pendingPayments,
+  availableStock,
+  lowStockProducts,
+  activeBranchId,
+  invoices,
+  categoryChartData,
+  onNewInvoice,
+  onAddProduct,
+  onRecordExpense,
+  onRestock,
+  onViewInvoice
+}) {
+  const kpis = [
+    { label: t.todaySales, value: formatINR(todaySales), icon: IndianRupee, color: 'text-emerald-600 bg-emerald-50' },
+    { label: t.totalSales, value: formatINR(totalSales), icon: TrendingUp, color: 'text-sky-600 bg-sky-50' },
+    { label: t.invoicesIssued, value: String(issuedCount), icon: FileText, color: 'text-indigo-600 bg-indigo-50' },
+    { label: t.totalPurchases, value: formatINR(totalPurchases), icon: ShoppingCart, color: 'text-amber-600 bg-amber-50' },
+    { label: t.totalExpenses, value: formatINR(totalExpenses), icon: Wallet, color: 'text-rose-600 bg-rose-50' },
+    { label: t.pendingPayments, value: formatINR(pendingPayments), icon: Clock, color: 'text-orange-600 bg-orange-50' },
+    { label: t.availableStock, value: String(availableStock), icon: Boxes, color: 'text-teal-600 bg-teal-50' },
+    { label: t.lowStock, value: String(lowStockProducts.length), icon: AlertTriangle, color: lowStockProducts.length > 0 ? 'text-rose-600 bg-rose-50' : 'text-emerald-600 bg-emerald-50' }
+  ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-600">
-          Customers who buy the same product again automatically get <span className="font-bold text-amber-700">20% off</span> on their next visit.
-        </p>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center gap-2 shrink-0"
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={onNewInvoice} className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+            <Plus className="w-4 h-4" /> {t.newInvoice}
+          </button>
+          <button onClick={onAddProduct} className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+            <Package className="w-4 h-4" /> {t.addProduct}
+          </button>
+          <button onClick={onRecordExpense} className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold px-4 py-2.5 rounded-xl transition">
+            <Wallet className="w-4 h-4" /> {t.recordExpense}
+          </button>
+        </div>
+        <select
+          value={dateFilter}
+          onChange={(e) => setDateFilter(e.target.value)}
+          className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
         >
-          <Plus className="w-4 h-4" />
-          {t.addCustomer}
-        </button>
+          <option value="all">All Time</option>
+          <option value="today">Today</option>
+          <option value="week">Last 7 Days</option>
+          <option value="month">This Month</option>
+        </select>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {state.customers.map((c) => {
-          const eligibleProducts = state.products.filter((p) => hasSevenDayStreak(c, p.id));
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpis.map((k, i) => {
+          const Icon = k.icon;
           return (
-            <div key={c.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h4 className="font-bold text-slate-900">{c.name}</h4>
-                  <p className="text-xs text-slate-500">{c.phone}</p>
-                </div>
-                {eligibleProducts.length > 0 && (
-                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                    <Award className="w-3 h-3" /> 20% Eligible
-                  </span>
-                )}
+            <div key={i} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-start justify-between">
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500">{k.label}</p>
+                <p className="text-xl font-extrabold text-slate-900 mt-1">{k.value}</p>
               </div>
-
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
-                <div>
-                  <span className="text-slate-500 block">Total Spend</span>
-                  <span className="font-bold text-slate-900 text-sm tabular-nums">{fmt(c.totalSpend)}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block">Pending Due</span>
-                  <span className={`font-bold text-sm tabular-nums ${c.pendingDue > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                    {fmt(c.pendingDue)}
-                  </span>
-                </div>
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${k.color}`}>
+                <Icon className="w-4 h-4" />
               </div>
-
-              {eligibleProducts.length > 0 && (
-                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-100 text-xs text-amber-900">
-                  <span className="font-bold">20% Next-Visit Discount on:</span>{' '}
-                  {eligibleProducts.map((p) => p.name).join(', ')}
-                </div>
-              )}
             </div>
           );
         })}
       </div>
 
-      {modalOpen && (
-        <Modal title="Add Customer" onClose={() => setModalOpen(false)}>
-          <form onSubmit={addCustomer} className="space-y-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Customer Name</label>
-              <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Phone Number</label>
-              <input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
-            </div>
-            <button type="submit" className="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm">
-              {t.save}
-            </button>
-          </form>
-        </Modal>
-      )}
-    </div>
-  );
-}
-
-// ============================================================================
-// 10. PAYMENTS VIEW (LOG + COLLECT PENDING)
-// ============================================================================
-function PaymentsView({ state, t, updateState, showToast }) {
-  const [collectTarget, setCollectTarget] = useState(null);
-  const [collectAmount, setCollectAmount] = useState('');
-  const [collectMode, setCollectMode] = useState('Cash');
-
-  const dueCustomers = state.customers.filter((c) => c.pendingDue > 0);
-
-  const handleCollect = () => {
-    const amt = parseFloat(collectAmount);
-    if (!amt || amt <= 0) return;
-    const paid = Math.min(amt, collectTarget.pendingDue);
-
-    const updatedCustomers = state.customers.map((c) =>
-      c.id === collectTarget.id ? { ...c, pendingDue: Math.max(0, Number((c.pendingDue - paid).toFixed(2))) } : c
-    );
-    const newPay = {
-      id: `PAY-${Date.now()}`,
-      invoiceId: 'DUE-CLEAR',
-      customerName: collectTarget.name,
-      date: getPastDateStr(0),
-      amount: paid,
-      mode: collectMode,
-      note: 'Pending Due Collected',
-    };
-    updateState({ customers: updatedCustomers, payments: [newPay, ...state.payments] });
-    setCollectTarget(null);
-    setCollectAmount('');
-    showToast(`Collected ${fmt(paid)} from ${collectTarget.name}`);
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Pending Dues Section */}
-      {dueCustomers.length > 0 && (
-        <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-4 sm:p-5">
-          <h4 className="font-bold text-rose-900 mb-3">Pending Customer Dues ({dueCustomers.length})</h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {dueCustomers.map((c) => (
-              <div key={c.id} className="bg-white p-3.5 rounded-xl border border-rose-100 flex items-center justify-between">
-                <div>
-                  <p className="font-semibold text-sm text-slate-900">{c.name}</p>
-                  <p className="text-xs text-rose-600 font-bold tabular-nums">Due: {fmt(c.pendingDue)}</p>
-                </div>
-                <button
-                  onClick={() => {
-                    setCollectTarget(c);
-                    setCollectAmount(String(c.pendingDue));
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
-                >
-                  {t.collectPending}
-                </button>
-              </div>
-            ))}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 className="font-bold text-slate-900 text-sm mb-4">Sales vs Expenses Trend (Last 7 Days)</h3>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={SALES_TREND_DATA}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="day" tick={{ fontSize: 11 }} stroke="#64748b" />
+                <YAxis tick={{ fontSize: 11 }} stroke="#64748b" />
+                <Tooltip formatter={(val) => formatINR(val)} />
+                <Area type="monotone" dataKey="sales" stroke="#059669" fill="#d1fae5" strokeWidth={2} name="Sales" />
+                <Area type="monotone" dataKey="expenses" stroke="#f43f5e" fill="#ffe4e6" strokeWidth={2} name="Expenses" />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </div>
-      )}
 
-      {/* Payment History Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="p-4 border-b border-slate-100 font-bold text-slate-900">Payment Log</div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
-              <tr>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Ref</th>
-                <th className="px-4 py-3">Mode</th>
-                <th className="px-4 py-3 text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {state.payments.map((pay) => (
-                <tr key={pay.id}>
-                  <td className="px-4 py-3 text-slate-500">{pay.date}</td>
-                  <td className="px-4 py-3 font-semibold text-slate-900">{pay.customerName}</td>
-                  <td className="px-4 py-3 text-xs text-slate-500">{pay.invoiceId} · {pay.note}</td>
-                  <td className="px-4 py-3">
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">{pay.mode}</span>
-                  </td>
-                  <td className="px-4 py-3 text-right font-bold text-emerald-700 tabular-nums">{fmt(pay.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 className="font-bold text-slate-900 text-sm mb-4">Stock Value by Category</h3>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={categoryChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={75} label>
+                  {categoryChartData.map((_, idx) => (
+                    <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(val) => formatINR(val)} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </div>
 
-      {collectTarget && (
-        <Modal title={`Collect Pending — ${collectTarget.name}`} onClose={() => setCollectTarget(null)}>
-          <p className="text-sm text-slate-600 mb-3">
-            Total Pending: <span className="font-bold text-rose-600">{fmt(collectTarget.pendingDue)}</span>
-          </p>
-          <input
-            type="number"
-            value={collectAmount}
-            onChange={(e) => setCollectAmount(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-lg font-bold mb-3"
-          />
-          <div className="grid grid-cols-3 gap-2 mb-4">
-            {['Cash', 'UPI', 'Card'].map((m) => (
-              <button
-                key={m}
-                onClick={() => setCollectMode(m)}
-                className={`py-2 rounded-xl text-xs font-bold border ${collectMode === m ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50'}`}
-              >
-                {m}
-              </button>
-            ))}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="font-bold text-slate-900 text-sm">Recent Invoices</h3>
           </div>
-          <button onClick={handleCollect} className="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm">
-            Confirm Collection
-          </button>
-        </Modal>
-      )}
-    </div>
-  );
-}
-
-// ============================================================================
-// 11. REPORTS VIEW (PLAN-GATED DAILY / WEEKLY / MONTHLY)
-// ============================================================================
-function ReportsView({ state, t, activePlan, onUpgrade }) {
-  const [period, setPeriod] = useState('daily');
-  const allowed = activePlan ? activePlan.reportsAllowed : ['daily'];
-  const isLocked = !allowed.includes(period);
-
-  const totalSales = state.invoices.reduce((s, i) => s + i.grandTotal, 0);
-  const multiplier = period === 'daily' ? 1 : period === 'weekly' ? 6.4 : 26;
-  const chartData =
-    period === 'daily'
-      ? [
-          { label: '9AM', val: 30 },
-          { label: '12PM', val: 80 },
-          { label: '3PM', val: 55 },
-          { label: '6PM', val: 95 },
-          { label: '9PM', val: 65 },
-        ]
-      : period === 'weekly'
-      ? [
-          { label: 'Mon', val: 60 },
-          { label: 'Tue', val: 75 },
-          { label: 'Wed', val: 50 },
-          { label: 'Thu', val: 90 },
-          { label: 'Fri', val: 85 },
-          { label: 'Sat', val: 100 },
-          { label: 'Sun', val: 70 },
-        ]
-      : [
-          { label: 'W1', val: 68 },
-          { label: 'W2', val: 82 },
-          { label: 'W3', val: 74 },
-          { label: 'W4', val: 96 },
-        ];
-
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200">
-          {['daily', 'weekly', 'monthly'].map((p) => {
-            const locked = !allowed.includes(p);
-            return (
-              <button
-                key={p}
-                onClick={() => setPeriod(p)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition ${
-                  period === p ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {locked && <Lock className="w-3.5 h-3.5 text-amber-500" />}
-                {t[p]}
-              </button>
-            );
-          })}
-        </div>
-        <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-full">
-          Plan: {activePlan?.name || 'Single'}
-        </span>
-      </div>
-
-      {isLocked ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center max-w-lg mx-auto">
-          <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3">
-            <Lock className="w-6 h-6" />
-          </div>
-          <h3 className="text-lg font-bold text-slate-900 capitalize">{period} Reports Locked</h3>
-          <p className="text-sm text-slate-500 mt-1 mb-5">
-            Upgrade to the {period === 'weekly' ? 'Growth (₹399/mo)' : 'Business (₹699/mo)'} plan or activate the 7-Day Free Trial to unlock {period} analytics.
-          </p>
-          <button
-            onClick={onUpgrade}
-            className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700"
-          >
-            Upgrade Plan
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200">
-              <p className="text-xs text-slate-500 capitalize">{period} Revenue</p>
-              <p className="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">{fmt(totalSales * multiplier)}</p>
-            </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200">
-              <p className="text-xs text-slate-500 capitalize">Estimated Bills</p>
-              <p className="text-2xl font-extrabold text-indigo-700 mt-1 tabular-nums">
-                {Math.round(state.invoices.length * multiplier)}
-              </p>
-            </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200">
-              <p className="text-xs text-slate-500 capitalize">Avg. Bill Value</p>
-              <p className="text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">
-                {fmt(state.invoices.length ? totalSales / state.invoices.length : 0)}
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-slate-200">
-            <h4 className="font-bold text-slate-900 mb-4 capitalize">{period} Sales Trend</h4>
-            <div className="flex items-end justify-between gap-2 h-48 pt-4">
-              {chartData.map((bar) => (
-                <div key={bar.label} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-                  <div
-                    className="w-full max-w-[48px] bg-gradient-to-t from-emerald-600 to-emerald-400 rounded-t-xl transition-all"
-                    style={{ height: `${bar.val}%` }}
-                  />
-                  <span className="text-xs font-medium text-slate-500">{bar.label}</span>
+          {invoices.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400">No invoices yet. Click <strong>New Invoice</strong> to create your first GST bill.</div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {invoices.slice(0, 5).map((inv) => (
+                <div key={inv.id} className="px-5 py-3 flex items-center justify-between text-xs hover:bg-slate-50">
+                  <div>
+                    <p className="font-bold text-slate-900">{inv.invoiceNo}</p>
+                    <p className="text-slate-500">{inv.customerName} • {inv.date}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-bold text-slate-900">{formatINR(inv.total)}</span>
+                    <StatusBadge status={inv.paymentStatus} />
+                    <button onClick={() => onViewInvoice(inv)} className="text-emerald-600 font-semibold hover:underline">View</button>
+                  </div>
                 </div>
               ))}
             </div>
-          </div>
+          )}
         </div>
-      )}
+
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="font-bold text-slate-900 text-sm">Low-Stock Alerts</h3>
+          </div>
+          {lowStockProducts.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400">All products are well-stocked (or add products to begin tracking).</div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {lowStockProducts.slice(0, 5).map((p) => (
+                <div key={p.id} className="px-5 py-3 flex items-center justify-between text-xs hover:bg-slate-50">
+                  <div>
+                    <p className="font-bold text-slate-900">{p.name}</p>
+                    <p className="text-rose-600 font-medium">Stock: {p.stock[activeBranchId] || 0} {p.unit} (Min: {p.minStock})</p>
+                  </div>
+                  <button onClick={() => onRestock(p)} className="bg-slate-900 text-white px-3 py-1.5 rounded-lg text-[11px] font-semibold hover:bg-slate-800">Restock</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-// ============================================================================
-// 12. STAFF & PERMISSIONS VIEW
-// ============================================================================
-function StaffView({ state, t, updateState, showToast }) {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState({ name: '', role: 'Cashier', phone: '' });
-
-  const togglePermission = (staffId, permKey) => {
-    const updated = state.staff.map((s) =>
-      s.id === staffId
-        ? { ...s, permissions: { ...s.permissions, [permKey]: !s.permissions[permKey] } }
-        : s
-    );
-    updateState({ staff: updated });
-  };
-
-  const addStaff = (e) => {
-    e.preventDefault();
-    const newS = {
-      id: `s-${Date.now()}`,
-      name: form.name,
-      role: form.role,
-      phone: form.phone,
-      permissions: { billing: true, stockEdit: false, reports: false, discounts: false, settings: false },
-    };
-    updateState({ staff: [...state.staff, newS] });
-    setModalOpen(false);
-    setForm({ name: '', role: 'Cashier', phone: '' });
-    showToast('Staff member added.');
-  };
-
-  const permLabels = [
-    { key: 'billing', label: 'Billing' },
-    { key: 'stockEdit', label: 'Stock Edit' },
-    { key: 'reports', label: 'Reports' },
-    { key: 'discounts', label: 'Discounts' },
-    { key: 'settings', label: 'Settings' },
-  ];
+// =====================================================================
+// MODULE 2: PRODUCTS & CATEGORIES
+// =====================================================================
+function ProductsModule({ products, activeBranchId, role, onAdd, onEdit, onDelete }) {
+  const [search, setSearch] = useState('');
+  const [cat, setCat] = useState('All');
+  const filtered = products.filter((p) =>
+    (cat === 'All' || p.category === cat) &&
+    (p.name.toLowerCase().includes(search.toLowerCase()) || p.sku.toLowerCase().includes(search.toLowerCase()))
+  );
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 flex-1">
+          <div className="relative flex-1 min-w-[200px] max-w-sm">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products or SKU..." className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <select value={cat} onChange={(e) => setCat(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+            <option>All</option>
+            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <button onClick={onAdd} className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">
+          <Plus className="w-4 h-4" /> Add Product
+        </button>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table className="w-full text-left text-xs min-w-[700px]">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+            <tr>
+              <th className="py-3 px-4">Product</th>
+              <th className="py-3 px-4">Category</th>
+              <th className="py-3 px-4 text-right">Selling Price</th>
+              <th className="py-3 px-4 text-center">GST</th>
+              <th className="py-3 px-4 text-center">Branch Stock</th>
+              <th className="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {filtered.length === 0 ? (
+              <tr><td colSpan={6} className="py-8 text-center text-slate-400">No products found. Click <strong>Add Product</strong> to build your catalog.</td></tr>
+            ) : filtered.map((p) => {
+              const qty = p.stock[activeBranchId] || 0;
+              return (
+                <tr key={p.id} className="hover:bg-slate-50">
+                  <td className="py-3 px-4">
+                    <p className="font-bold text-slate-900">{p.name}</p>
+                    <p className="text-[11px] text-slate-400">SKU: {p.sku} • HSN: {p.hsn}</p>
+                  </td>
+                  <td className="py-3 px-4"><span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px]">{p.category}</span></td>
+                  <td className="py-3 px-4 text-right font-bold text-slate-900">{formatINR(p.sellingPrice)}</td>
+                  <td className="py-3 px-4 text-center">{p.gstRate}%</td>
+                  <td className="py-3 px-4 text-center">
+                    <span className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${qty <= p.minStock ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                      {qty} {p.unit}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-right space-x-2">
+                    <button onClick={() => onEdit(p)} className="text-slate-600 hover:text-emerald-600 font-semibold"><Edit3 className="w-4 h-4 inline" /></button>
+                    {role === 'Owner' && (
+                      <button onClick={() => onDelete(p.id)} className="text-slate-400 hover:text-rose-600 font-semibold"><Trash2 className="w-4 h-4 inline" /></button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+// MODULE 3: BILLING & INVOICES
+// =====================================================================
+function BillingModule({ invoices, onNewInvoice, onPreview, onRecordPayment, onIssueDraft }) {
+  return (
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-600">Manage staff role-based access toggles.</p>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" /> Add Staff
+        <div>
+          <h3 className="font-bold text-slate-900 text-base">GST Invoices & Drafts</h3>
+          <p className="text-xs text-slate-500">Create official GST tax invoices or save drafts without deducting stock.</p>
+        </div>
+        <button onClick={onNewInvoice} className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">
+          <Plus className="w-4 h-4" /> New Invoice
+        </button>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table className="w-full text-left text-xs min-w-[700px]">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+            <tr>
+              <th className="py-3 px-4">Invoice No</th>
+              <th className="py-3 px-4">Date</th>
+              <th className="py-3 px-4">Customer</th>
+              <th className="py-3 px-4 text-right">Total</th>
+              <th className="py-3 px-4 text-right">Paid</th>
+              <th className="py-3 px-4 text-center">Status</th>
+              <th className="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {invoices.length === 0 ? (
+              <tr><td colSpan={7} className="py-8 text-center text-slate-400">No invoices created yet. Click <strong>New Invoice</strong> to start billing.</td></tr>
+            ) : invoices.map((inv) => (
+              <tr key={inv.id} className="hover:bg-slate-50">
+                <td className="py-3 px-4 font-bold text-slate-900">{inv.invoiceNo}</td>
+                <td className="py-3 px-4 text-slate-500">{inv.date}</td>
+                <td className="py-3 px-4 font-medium text-slate-800">{inv.customerName}</td>
+                <td className="py-3 px-4 text-right font-bold">{formatINR(inv.total)}</td>
+                <td className="py-3 px-4 text-right text-emerald-700 font-semibold">{formatINR(inv.amountPaid)}</td>
+                <td className="py-3 px-4 text-center"><StatusBadge status={inv.paymentStatus} /></td>
+                <td className="py-3 px-4 text-right space-x-2">
+                  <button onClick={() => onPreview(inv)} className="text-slate-600 hover:text-slate-900 font-semibold">Preview</button>
+                  {inv.status === 'Draft' && (
+                    <button onClick={() => onIssueDraft(inv)} className="text-emerald-600 font-bold hover:underline">Issue</button>
+                  )}
+                  {inv.status === 'Issued' && inv.paymentStatus !== 'Paid' && (
+                    <button onClick={() => onRecordPayment(inv)} className="text-amber-600 font-bold hover:underline">Record Pay</button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+// MODULE 4: CUSTOMERS & PAYMENTS
+// =====================================================================
+function CustomersModule({ customers, onAddCustomer, onOpenLedger }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="font-bold text-slate-900 text-base">Customers & Credit Ledger</h3>
+          <p className="text-xs text-slate-500">Track customer purchases, payments received, and outstanding balances.</p>
+        </div>
+        <button onClick={onAddCustomer} className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">
+          <Plus className="w-4 h-4" /> Add Customer
+        </button>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table className="w-full text-left text-xs min-w-[650px]">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+            <tr>
+              <th className="py-3 px-4">Customer</th>
+              <th className="py-3 px-4">Phone</th>
+              <th className="py-3 px-4 text-right">Total Purchases</th>
+              <th className="py-3 px-4 text-right">Paid</th>
+              <th className="py-3 px-4 text-right">Balance</th>
+              <th className="py-3 px-4 text-right">Ledger</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {customers.length === 0 ? (
+              <tr><td colSpan={6} className="py-8 text-center text-slate-400">No customers added yet.</td></tr>
+            ) : customers.map((c) => {
+              const bal = Math.max(0, c.totalPurchases - c.totalPaid);
+              return (
+                <tr key={c.id} className="hover:bg-slate-50">
+                  <td className="py-3 px-4 font-bold text-slate-900">{c.name}</td>
+                  <td className="py-3 px-4 text-slate-500">{c.phone}</td>
+                  <td className="py-3 px-4 text-right font-semibold">{formatINR(c.totalPurchases)}</td>
+                  <td className="py-3 px-4 text-right text-emerald-700 font-semibold">{formatINR(c.totalPaid)}</td>
+                  <td className={`py-3 px-4 text-right font-bold ${bal > 0 ? 'text-rose-600' : 'text-slate-400'}`}>{formatINR(bal)}</td>
+                  <td className="py-3 px-4 text-right">
+                    <button onClick={() => onOpenLedger(c)} className="text-emerald-600 font-bold hover:underline">View Ledger</button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+// MODULE 5: INVENTORY & STOCK
+// =====================================================================
+function InventoryModule({ products, activeBranchId, movements, onAdjust, onTransfer }) {
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-bold text-slate-900 text-base">Inventory & Branch Stock</h3>
+          <p className="text-xs text-slate-500">Adjust stock levels with full audit logging or transfer between branches.</p>
+        </div>
+        <button onClick={onTransfer} className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">
+          <ArrowRightLeft className="w-4 h-4" /> Transfer Stock
+        </button>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table className="w-full text-left text-xs min-w-[600px]">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+            <tr><th className="py-3 px-4">Product</th><th className="py-3 px-4 text-center">Current Stock</th><th className="py-3 px-4 text-center">Min Stock</th><th className="py-3 px-4 text-right">Action</th></tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {products.length === 0 ? (
+              <tr><td colSpan={4} className="py-8 text-center text-slate-400">No inventory items yet.</td></tr>
+            ) : products.map((p) => {
+              const qty = p.stock[activeBranchId] || 0;
+              return (
+                <tr key={p.id}>
+                  <td className="py-3 px-4 font-bold text-slate-900">{p.name}</td>
+                  <td className="py-3 px-4 text-center font-bold">{qty} {p.unit}</td>
+                  <td className="py-3 px-4 text-center text-slate-500">{p.minStock}</td>
+                  <td className="py-3 px-4 text-right">
+                    <button onClick={() => onAdjust(p)} className="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-3 py-1.5 rounded-lg font-bold">Adjust</button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <div className="px-5 py-3.5 border-b border-slate-100"><h4 className="font-bold text-slate-900 text-sm">Stock Movement History</h4></div>
+        <table className="w-full text-left text-xs min-w-[650px]">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+            <tr><th className="py-2.5 px-4">Time</th><th className="py-2.5 px-4">Product</th><th className="py-2.5 px-4">Type</th><th className="py-2.5 px-4 text-center">Qty Change</th><th className="py-2.5 px-4">Ref / Reason</th></tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {movements.length === 0 ? (
+              <tr><td colSpan={5} className="py-6 text-center text-slate-400">No stock movements recorded yet.</td></tr>
+            ) : movements.slice(0, 10).map((m) => (
+              <tr key={m.id}>
+                <td className="py-2.5 px-4 text-slate-500">{m.timestamp}</td>
+                <td className="py-2.5 px-4 font-semibold text-slate-800">{m.product}</td>
+                <td className="py-2.5 px-4">{m.type}</td>
+                <td className={`py-2.5 px-4 text-center font-bold ${m.qtyChange >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{m.qtyChange >= 0 ? `+${m.qtyChange}` : m.qtyChange}</td>
+                <td className="py-2.5 px-4 text-slate-500">{m.ref} — {m.reason}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+// MODULE 6: SUPPLIERS & PURCHASES
+// =====================================================================
+function SuppliersModule({ suppliers, purchases, onNewPurchase, onPaySupplier }) {
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="font-bold text-slate-900 text-base">Suppliers & Purchase Orders</h3>
+          <p className="text-xs text-slate-500">Record supplier restocks and manage payable balances.</p>
+        </div>
+        <button onClick={onNewPurchase} className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">
+          <Plus className="w-4 h-4" /> New Purchase
         </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {state.staff.map((member) => (
-          <div key={member.id} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-bold text-slate-900">{member.name}</h4>
-                <p className="text-xs text-slate-500">
-                  {member.role} · {member.phone}
-                </p>
-              </div>
-              <ShieldCheck className="w-5 h-5 text-indigo-600" />
+        {suppliers.length === 0 ? (
+          <div className="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-400">No suppliers added yet.</div>
+        ) : suppliers.map((s) => (
+          <div key={s.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between">
+            <div>
+              <h4 className="font-bold text-slate-900 text-sm">{s.name}</h4>
+              <p className="text-xs text-slate-500">Total Purchased: {formatINR(s.totalPurchased)}</p>
+              <p className="text-xs font-bold text-rose-600 mt-1">Payable: {formatINR(s.payable)}</p>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {permLabels.map((pl) => {
-                const enabled = member.permissions[pl.key];
-                return (
-                  <button
-                    key={pl.key}
-                    onClick={() => togglePermission(member.id, pl.key)}
-                    className={`px-2.5 py-2 rounded-xl text-xs font-semibold border transition flex items-center justify-between ${
-                      enabled
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-slate-50 text-slate-400 border-slate-200'
-                    }`}
-                  >
-                    <span>{pl.label}</span>
-                    <span className={`w-2 h-2 rounded-full ${enabled ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                  </button>
-                );
-              })}
+            {s.payable > 0 && (
+              <button onClick={() => onPaySupplier(s.id, s.payable)} className="bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl">Mark Paid</button>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table className="w-full text-left text-xs min-w-[600px]">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+            <tr><th className="py-3 px-4">PO Ref</th><th className="py-3 px-4">Date</th><th className="py-3 px-4">Supplier</th><th className="py-3 px-4">Items</th><th className="py-3 px-4 text-right">Total</th></tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {purchases.length === 0 ? (
+              <tr><td colSpan={5} className="py-6 text-center text-slate-400">No purchases recorded yet.</td></tr>
+            ) : purchases.map((po) => (
+              <tr key={po.id}>
+                <td className="py-3 px-4 font-bold">{po.ref}</td>
+                <td className="py-3 px-4 text-slate-500">{po.date}</td>
+                <td className="py-3 px-4">{po.supplierName}</td>
+                <td className="py-3 px-4 text-slate-600">{po.items}</td>
+                <td className="py-3 px-4 text-right font-bold">{formatINR(po.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+// MODULE 7: EXPENSES
+// =====================================================================
+function ExpensesModule({ expenses, onAddExpense, onDeleteExpense }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="font-bold text-slate-900 text-base">Operating Expenses</h3>
+          <p className="text-xs text-slate-500">Track rent, electricity, salaries, packaging, and other daily costs.</p>
+        </div>
+        <button onClick={onAddExpense} className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">
+          <Plus className="w-4 h-4" /> Record Expense
+        </button>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table className="w-full text-left text-xs min-w-[600px]">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+            <tr><th className="py-3 px-4">Date</th><th className="py-3 px-4">Category</th><th className="py-3 px-4">Description</th><th className="py-3 px-4 text-right">Amount</th><th className="py-3 px-4 text-right">Action</th></tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {expenses.length === 0 ? (
+              <tr><td colSpan={5} className="py-8 text-center text-slate-400">No expenses recorded yet.</td></tr>
+            ) : expenses.map((e) => (
+              <tr key={e.id}>
+                <td className="py-3 px-4 text-slate-500">{e.date}</td>
+                <td className="py-3 px-4"><span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-semibold text-[11px]">{e.category}</span></td>
+                <td className="py-3 px-4 text-slate-700">{e.description || '-'}</td>
+                <td className="py-3 px-4 text-right font-bold text-slate-900">{formatINR(e.amount)}</td>
+                <td className="py-3 px-4 text-right"><button onClick={() => onDeleteExpense(e.id)} className="text-slate-400 hover:text-rose-600"><Trash2 className="w-4 h-4 inline" /></button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+// MODULE 8: REPORTS & ANALYTICS
+// =====================================================================
+function ReportsModule({ invoices, purchases, expenses, onExportCSV }) {
+  const totalSales = invoices.reduce((a, b) => a + b.total, 0);
+  const totalPur = purchases.reduce((a, b) => a + b.total, 0);
+  const totalExp = expenses.reduce((a, b) => a + b.amount, 0);
+  const netProfit = totalSales - totalPur - totalExp;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-bold text-slate-900 text-base">Profit & GST Reports</h3>
+          <p className="text-xs text-slate-500">Live business summary with one-click CSV export.</p>
+        </div>
+        <button
+          onClick={() =>
+            onExportCSV(
+              'smartbill_invoices.csv',
+              ['Invoice No', 'Date', 'Customer', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total', 'Paid', 'Status'],
+              invoices.map((i) => [i.invoiceNo, i.date, i.customerName, i.taxableAmount, i.cgst, i.sgst, i.igst, i.total, i.amountPaid, i.paymentStatus])
+            )
+          }
+          className="flex items-center gap-1.5 bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl"
+        >
+          <Download className="w-4 h-4" /> Export Invoices CSV
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm"><p className="text-xs text-slate-500">Total Sales</p><p className="text-2xl font-extrabold text-emerald-700 mt-1">{formatINR(totalSales)}</p></div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm"><p className="text-xs text-slate-500">Total Purchases</p><p className="text-2xl font-extrabold text-amber-700 mt-1">{formatINR(totalPur)}</p></div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm"><p className="text-xs text-slate-500">Operating Expenses</p><p className="text-2xl font-extrabold text-rose-700 mt-1">{formatINR(totalExp)}</p></div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm"><p className="text-xs text-slate-500">Estimated Net Profit</p><p className={`text-2xl font-extrabold mt-1 ${netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{formatINR(netProfit)}</p></div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h4 className="font-bold text-slate-900 text-sm mb-4">7-Day Sales Performance</h4>
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={SALES_TREND_DATA}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis dataKey="day" tick={{ fontSize: 11 }} stroke="#64748b" />
+              <YAxis tick={{ fontSize: 11 }} stroke="#64748b" />
+              <Tooltip formatter={(v) => formatINR(v)} />
+              <Bar dataKey="sales" fill="#059669" radius={[6, 6, 0, 0]} name="Sales" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+// MODULE 9: BRANCHES & STAFF (RBAC)
+// =====================================================================
+function BranchesStaffModule({ branches, staff, onAddBranch, onInviteStaff }) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-bold text-slate-900 text-base">Business Branches</h3>
+          <button onClick={onAddBranch} className="flex items-center gap-1.5 bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl"><Plus className="w-4 h-4" /> Add Branch</button>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {branches.map((b) => (
+            <div key={b.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h4 className="font-bold text-slate-900 text-sm">{b.name}</h4>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">{b.staffCount} Staff</span>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">{b.address}</p>
+              <p className="text-[11px] text-slate-400 mt-2">GSTIN: {b.gstin} • Manager: {b.manager}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-bold text-slate-900 text-base">Staff Members & Role-Based Access</h3>
+          <button onClick={onInviteStaff} className="flex items-center gap-1.5 bg-emerald-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl"><Plus className="w-4 h-4" /> Invite Staff</button>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]"><tr><th className="py-3 px-4">Name</th><th className="py-3 px-4">Email</th><th className="py-3 px-4">Role</th><th className="py-3 px-4">Branch Access</th><th className="py-3 px-4 text-center">Status</th></tr></thead>
+            <tbody className="divide-y divide-slate-100">
+              {staff.map((st) => (
+                <tr key={st.id}>
+                  <td className="py-3 px-4 font-semibold text-slate-900">{st.name}</td>
+                  <td className="py-3 px-4 text-slate-500">{st.email}</td>
+                  <td className="py-3 px-4"><span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[11px]">{st.role}</span></td>
+                  <td className="py-3 px-4 text-slate-600">{st.branch}</td>
+                  <td className="py-3 px-4 text-center"><StatusBadge status={st.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+// MODULE 10: SMART REWARDS
+// =====================================================================
+function RewardsModule({ rewards, onToggle, onCreate }) {
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="font-bold text-slate-900 text-base">Smart Rewards Loyalty Rules</h3>
+          <p className="text-xs text-slate-500">Automatically reward customers who buy eligible products in qualifying quantities.</p>
+        </div>
+        <button onClick={onCreate} className="flex items-center gap-1.5 bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-xl"><Plus className="w-4 h-4" /> New Reward Rule</button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {rewards.map((r) => (
+          <div key={r.id} className={`bg-white p-5 rounded-2xl border shadow-sm transition ${r.active ? 'border-emerald-200' : 'border-slate-200 opacity-75'}`}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center"><Gift className="w-5 h-5" /></div>
+              <button
+                onClick={() => onToggle(r.id)}
+                className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${r.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}
+              >
+                {r.active ? 'Active' : 'Paused'}
+              </button>
+            </div>
+            <h4 className="font-bold text-slate-900 text-sm">{r.productName}</h4>
+            <p className="text-xs text-slate-600 mt-1">Buy <span className="font-bold">{r.minQty}+</span> units → Get <span className="font-bold text-emerald-600">{r.discountPct}% OFF</span></p>
+            <p className="text-[11px] text-slate-400 mt-3 pt-3 border-t border-slate-100">Redeemed {r.redeemedCount} times</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+// MODULE 11: SMART AI ASSISTANT & VOICE
+// =====================================================================
+function AIAssistantModule({ todaySales, totalSales, totalPurchases, totalExpenses, lowStockProducts, pendingCustomerPayments, issuedInvoices, customers, activeBranchId, onPrepareInvoice }) {
+  const [messages, setMessages] = useState([
+    { sender: 'ai', text: 'Hello! I am your SmartBill AI Assistant. Ask me anything about your business using your live records—or click the microphone to speak a command.' }
+  ]);
+  const [input, setInput] = useState('');
+  const [listening, setListening] = useState(false);
+
+  const quickPrompts = [
+    "What were today's sales?",
+    'Which products are running low?',
+    'Which customers have pending payments?',
+    'What is my total purchase amount?',
+    'Show my recent invoices',
+    'Prepare a new invoice'
+  ];
+
+  const respond = (query) => {
+    const q = query.toLowerCase();
+    let reply = '';
+    let action = null;
+
+    if (q.includes('today') && q.includes('sale')) {
+      reply = `Today's sales total ${formatINR(todaySales)} from issued invoices recorded on ${todayStr}.`;
+    } else if (q.includes('low') || q.includes('stock')) {
+      if (lowStockProducts.length === 0) reply = 'Good news! All products in the active branch are above their minimum stock levels.';
+      else reply = `There are ${lowStockProducts.length} low-stock products: ${lowStockProducts.map((p) => `${p.name} (${p.stock[activeBranchId] || 0} ${p.unit})`).join(', ')}.`;
+    } else if (q.includes('pending') || q.includes('outstanding')) {
+      const pendingList = customers.filter((c) => c.totalPurchases > c.totalPaid);
+      reply = `Total pending customer payments are ${formatINR(pendingCustomerPayments)}. Top pending accounts: ${pendingList.map((c) => `${c.name} (${formatINR(c.totalPurchases - c.totalPaid)})`).join(', ')}.`;
+    } else if (q.includes('expense')) {
+      reply = `Total recorded operating expenses are ${formatINR(totalExpenses)}.`;
+    } else if (q.includes('purchase')) {
+      reply = `Your total recorded supplier purchases amount to ${formatINR(totalPurchases)}.`;
+    } else if (q.includes('recent') || q.includes('invoice')) {
+      reply = `Your recent issued invoices are: ${issuedInvoices.slice(0, 3).map((i) => `${i.invoiceNo} (${i.customerName}: ${formatINR(i.total)})`).join(' | ')}.`;
+    } else if (q.includes('prepare') || q.includes('new invoice') || q.includes('create bill')) {
+      reply = 'I have prepared the New Invoice workflow for you. Please review and confirm below before proceeding.';
+      action = { label: 'Open New Invoice Form', type: 'invoice' };
+    } else {
+      reply = `Based on your authorized SmartBill records: Total Sales are ${formatINR(totalSales)}, Total Expenses are ${formatINR(totalExpenses)}, Pending Payments are ${formatINR(pendingCustomerPayments)}, and ${lowStockProducts.length} items are low in stock.`;
+    }
+
+    setMessages((prev) => [...prev, { sender: 'user', text: query }, { sender: 'ai', text: reply, action }]);
+    if ('speechSynthesis' in window) {
+      const utter = new SpeechSynthesisUtterance(reply);
+      utter.lang = 'en-IN';
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    }
+  };
+
+  const handleVoice = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      respond("What were today's sales?");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-IN';
+    setListening(true);
+    recognition.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      setListening(false);
+      respond(text);
+    };
+    recognition.onerror = () => setListening(false);
+    recognition.onend = () => setListening(false);
+    recognition.start();
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[calc(100vh-170px)] min-h-[500px] overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-emerald-50 to-teal-50">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center"><Sparkles className="w-5 h-5" /></div>
+          <div>
+            <h3 className="font-bold text-slate-900 text-sm">Smart AI & Voice Assistant</h3>
+            <p className="text-[11px] text-slate-500">Answers using live SmartBill data</p>
+          </div>
+        </div>
+        <button
+          onClick={handleVoice}
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+            listening ? 'bg-rose-600 text-white animate-pulse' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-emerald-600" />}
+          {listening ? 'Listening...' : 'Voice Command'}
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        {messages.map((m, idx) => (
+          <div key={idx} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div className={`max-w-[80%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+              m.sender === 'user' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'
+            }`}>
+              <p>{m.text}</p>
+              {m.action && (
+                <button
+                  onClick={onPrepareInvoice}
+                  className="mt-3 flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {m.action.label}
+                </button>
+              )}
             </div>
           </div>
         ))}
       </div>
 
-      {modalOpen && (
-        <Modal title="Add Staff Member" onClose={() => setModalOpen(false)}>
-          <form onSubmit={addStaff} className="space-y-3">
-            <input required placeholder="Full Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
-            <input required placeholder="Role (e.g. Cashier)" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
-            <input required placeholder="Phone Number" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
-            <button type="submit" className="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm">
-              {t.save}
-            </button>
-          </form>
-        </Modal>
-      )}
+      <div className="px-4 py-2 border-t border-slate-100 flex flex-wrap gap-1.5 bg-slate-50/70">
+        {quickPrompts.map((qp) => (
+          <button
+            key={qp}
+            onClick={() => respond(qp)}
+            className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-emerald-500 hover:text-emerald-700 transition"
+          >
+            {qp}
+          </button>
+        ))}
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!input.trim()) return;
+          respond(input.trim());
+          setInput('');
+        }}
+        className="p-3 border-t border-slate-200 flex gap-2"
+      >
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask about sales, low stock, pending payments..."
+          className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        />
+        <button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold">
+          <Send className="w-4 h-4" /> Send
+        </button>
+      </form>
     </div>
   );
 }
 
-// ============================================================================
-// 13. EXTRA FEATURES (STOCK TRANSFER, PURCHASES, EXPENSES, VOICE ASSISTANT)
-// ============================================================================
-function ExtrasView({ state, t, updateState, showToast, onNavigate, onVoicePayment }) {
-  const [tab, setTab] = useState('voice'); // voice | transfer | purchases | expenses
-  const [expenseForm, setExpenseForm] = useState({ category: 'Electricity', amount: '', note: '' });
-  const [purchaseForm, setPurchaseForm] = useState({ supplier: '', productId: state.products[0]?.id || '', qty: '10', cost: '' });
-  const [voiceInput, setVoiceInput] = useState('');
-  const [voiceReply, setVoiceReply] = useState('Try saying or tapping: "Pay by UPI", "Show QR", "Pay by Cash", "Pay by Card", or "Total sales today".');
-  const [listening, setListening] = useState(false);
-
-  const speak = (msg) => {
-    try {
-      if (window.speechSynthesis) {
-        const u = new SpeechSynthesisUtterance(msg);
-        u.lang = 'en-IN';
-        window.speechSynthesis.speak(u);
-      }
-    } catch (_) {}
-  };
-
-  const runVoiceCommand = (text) => {
-    const q = (text || '').toLowerCase();
-    if (q.includes('upi') || q.includes('qr')) {
-      const msg = 'Opening invoice with UPI QR Code ready for payment.';
-      setVoiceReply(msg);
-      speak(msg);
-      if (onVoicePayment) onVoicePayment('UPI');
-    } else if (q.includes('card')) {
-      const msg = 'Opening invoice with Card details form ready.';
-      setVoiceReply(msg);
-      speak(msg);
-      if (onVoicePayment) onVoicePayment('Card');
-    } else if (q.includes('cash') || q.includes('balance')) {
-      const msg = 'Opening invoice with Cash balance calculator ready.';
-      setVoiceReply(msg);
-      speak(msg);
-      if (onVoicePayment) onVoicePayment('Cash');
-    } else if (q.includes('invoice') || q.includes('bill')) {
-      const msg = 'Opening Bills & Invoices.';
-      setVoiceReply(msg);
-      speak(msg);
-      if (onNavigate) onNavigate('bills');
-    } else if (q.includes('sales') || q.includes('total')) {
-      const total = state.invoices.reduce((s, i) => s + i.grandTotal, 0);
-      const msg = `Total sales recorded is ${fmt(total)} across ${state.invoices.length} bills.`;
-      setVoiceReply(msg);
-      speak(msg);
-    } else if (q.includes('pending') || q.includes('due')) {
-      const due = state.customers.reduce((s, c) => s + c.pendingDue, 0);
-      const msg = `Total pending customer dues are ${fmt(due)}.`;
-      setVoiceReply(msg);
-      speak(msg);
-    } else if (q.includes('stock') || q.includes('low')) {
-      const low = state.products.filter((p) => p.stock <= 10).map((p) => p.name);
-      const msg = low.length ? `Low stock items: ${low.join(', ')}.` : 'All products have healthy stock.';
-      setVoiceReply(msg);
-      speak(msg);
-    } else {
-      setVoiceReply(`Heard: "${text}". Try "Pay by UPI", "Show QR", "Pay by Cash", "Pay by Card", or "Total sales today".`);
-    }
-  };
-
-  const startListening = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      showToast('Voice API not supported in this browser; use text input.', 'error');
-      return;
-    }
-    const rec = new SpeechRecognition();
-    rec.lang = state.lang === 'ta' ? 'ta-IN' : state.lang === 'hi' ? 'hi-IN' : state.lang === 'te' ? 'te-IN' : 'en-IN';
-    rec.onstart = () => setListening(true);
-    rec.onend = () => setListening(false);
-    rec.onresult = (e) => {
-      const transcript = e.results[0][0].transcript;
-      setVoiceInput(transcript);
-      runVoiceCommand(transcript);
-    };
-    rec.start();
-  };
-
-  const addExpense = (e) => {
-    e.preventDefault();
-    const newExp = {
-      id: `EXP-${Date.now()}`,
-      date: getPastDateStr(0),
-      category: expenseForm.category,
-      amount: parseFloat(expenseForm.amount) || 0,
-      note: expenseForm.note,
-    };
-    updateState({ expenses: [newExp, ...state.expenses] });
-    setExpenseForm({ category: 'Electricity', amount: '', note: '' });
-    showToast('Expense logged.');
-  };
-
-  const addPurchase = (e) => {
-    e.preventDefault();
-    const prod = state.products.find((p) => p.id === purchaseForm.productId);
-    if (!prod) return;
-    const qtyNum = parseFloat(purchaseForm.qty) || 0;
-    const updatedProducts = state.products.map((p) =>
-      p.id === prod.id ? { ...p, stock: Number((p.stock + qtyNum).toFixed(2)) } : p
-    );
-    const newPo = {
-      id: `PO-${Date.now()}`,
-      date: getPastDateStr(0),
-      supplier: purchaseForm.supplier || 'Local Supplier',
-      productName: prod.name,
-      qty: `${qtyNum} ${prod.unitType === 'weight' ? 'kg' : 'pcs'}`,
-      cost: parseFloat(purchaseForm.cost) || 0,
-    };
-    updateState({ products: updatedProducts, purchases: [newPo, ...state.purchases] });
-    setPurchaseForm({ supplier: '', productId: state.products[0]?.id || '', qty: '10', cost: '' });
-    showToast(`Restocked ${prod.name}!`);
-  };
-
+// =====================================================================
+// MODULE 12: SUBSCRIPTION & FREE TRIAL
+// =====================================================================
+function SubscriptionModule({ subPlan, billingCycle, setBillingCycle, readOnlyMode, setReadOnlyMode, onActivate }) {
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2 bg-white p-1.5 rounded-xl border border-slate-200 w-fit">
-        {[
-          { id: 'voice', label: t.voiceAssistant, icon: Mic },
-          { id: 'transfer', label: t.stockTransfer, icon: ArrowRightLeft },
-          { id: 'purchases', label: t.purchases, icon: ShoppingBag },
-          { id: 'expenses', label: t.expenses, icon: TrendingDown },
-        ].map((item) => {
-          const Icon = item.icon;
+    <div className="space-y-6">
+      <div className="bg-gradient-to-r from-slate-900 to-emerald-950 text-white rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-md">
+        <div>
+          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            {subPlan === 'trial' ? '7-Day Free Trial Active • No Card Required' : `Active Plan: ${subPlan.toUpperCase()}`}
+          </span>
+          <h3 className="text-xl font-bold mt-2">
+            {subPlan === 'trial' ? '5 days remaining in your free trial' : 'Your SmartBill subscription is active'}
+          </h3>
+          <p className="text-xs text-slate-300 mt-1">
+            After trial expiry and grace period, accounts enter read-only mode until a plan is activated.
+          </p>
+        </div>
+        <button
+          onClick={() => setReadOnlyMode(!readOnlyMode)}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold border transition shrink-0 ${
+            readOnlyMode ? 'bg-amber-400 text-amber-950 border-amber-300' : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
+          }`}
+        >
+          {readOnlyMode ? 'Exit Read-Only Demo' : 'Simulate Read-Only Mode'}
+        </button>
+      </div>
+
+      <div className="flex items-center justify-center gap-3">
+        <button
+          onClick={() => setBillingCycle('monthly')}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold ${billingCycle === 'monthly' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}
+        >
+          Monthly Billing
+        </button>
+        <button
+          onClick={() => setBillingCycle('annual')}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 ${billingCycle === 'annual' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}
+        >
+          Annual Billing <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 font-bold">Save 20%</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {SUBSCRIPTION_PLANS.map((plan) => {
+          const price = billingCycle === 'monthly' ? plan.monthly : plan.annual;
+          const isCurrent = subPlan === plan.id;
           return (
-            <button
-              key={item.id}
-              onClick={() => setTab(item.id)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                tab === item.id ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {item.label}
-            </button>
+            <div key={plan.id} className={`bg-white rounded-2xl p-6 border flex flex-col justify-between relative ${
+              plan.popular ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-lg' : 'border-slate-200 shadow-sm'
+            }`}>
+              {plan.popular && (
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                  Most Popular
+                </span>
+              )}
+              <div>
+                <h4 className="font-bold text-slate-900 text-lg">{plan.name}</h4>
+                <p className="text-xs text-slate-500">{plan.tagline}</p>
+                <div className="my-5 flex items-baseline gap-1">
+                  <span className="text-3xl font-extrabold text-slate-900">₹{price}</span>
+                  <span className="text-xs text-slate-500">/ month</span>
+                </div>
+                <ul className="space-y-2.5 text-xs text-slate-700 mb-6">
+                  {plan.features.map((f, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <button
+                onClick={() => onActivate(plan)}
+                disabled={isCurrent}
+                className={`w-full py-2.5 rounded-xl text-xs font-bold transition ${
+                  isCurrent
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                    : plan.popular
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    : 'bg-slate-900 hover:bg-slate-800 text-white'
+                }`}
+              >
+                {isCurrent ? 'Current Active Plan' : `Pay & Activate ${plan.name}`}
+              </button>
+            </div>
           );
         })}
       </div>
-
-      {tab === 'voice' && (
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 max-w-2xl">
-          <div className="flex items-center justify-between mb-4">
-            <h4 className="font-bold text-slate-900">{t.voiceAssistant}</h4>
-            <button
-              onClick={startListening}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
-                listening ? 'bg-rose-600 text-white animate-pulse' : 'bg-indigo-600 text-white hover:bg-indigo-700'
-              }`}
-            >
-              {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-              {listening ? 'Listening...' : 'Tap to Speak'}
-            </button>
-          </div>
-          <div className="p-4 rounded-xl bg-indigo-50 text-indigo-900 text-sm mb-3">{voiceReply}</div>
-          <div className="flex flex-wrap gap-2 mb-4">
-            {['Pay by UPI', 'Show QR', 'Pay by Cash', 'Pay by Card', 'Total sales today', 'Pending dues'].map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                onClick={() => {
-                  setVoiceInput(chip);
-                  runVoiceCommand(chip);
-                }}
-                className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-xs font-semibold text-slate-700 transition"
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              runVoiceCommand(voiceInput);
-            }}
-            className="flex gap-2"
-          >
-            <input
-              value={voiceInput}
-              onChange={(e) => setVoiceInput(e.target.value)}
-              placeholder='e.g. "Total sales today" or "Pending dues"'
-              className="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm"
-            />
-            <button type="submit" className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold">
-              <Send className="w-4 h-4" />
-            </button>
-          </form>
-        </div>
-      )}
-
-      {tab === 'transfer' && (
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
-          <h4 className="font-bold text-slate-900">Recent Stock Transfers</h4>
-          {state.transfers.map((tr) => (
-            <div key={tr.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-sm">
-              <div>
-                <p className="font-semibold text-slate-900">{tr.productName} ({tr.qty})</p>
-                <p className="text-xs text-slate-500">{tr.from} → {tr.to}</p>
-              </div>
-              <span className="text-xs text-slate-400">{tr.date}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {tab === 'purchases' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <form onSubmit={addPurchase} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
-            <h4 className="font-bold text-slate-900">Record Supplier Purchase (Auto Restock)</h4>
-            <input required placeholder="Supplier Name" value={purchaseForm.supplier} onChange={(e) => setPurchaseForm({ ...purchaseForm, supplier: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-            <select value={purchaseForm.productId} onChange={(e) => setPurchaseForm({ ...purchaseForm, productId: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-              {state.products.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
-            <div className="grid grid-cols-2 gap-2">
-              <input required type="number" placeholder="Qty added" value={purchaseForm.qty} onChange={(e) => setPurchaseForm({ ...purchaseForm, qty: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-              <input required type="number" placeholder="Total Cost (₹)" value={purchaseForm.cost} onChange={(e) => setPurchaseForm({ ...purchaseForm, cost: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-            </div>
-            <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">
-              Add Purchase & Increment Stock
-            </button>
-          </form>
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2.5">
-            <h4 className="font-bold text-slate-900">Purchase History</h4>
-            {state.purchases.map((po) => (
-              <div key={po.id} className="p-3 rounded-xl bg-slate-50 text-sm flex justify-between">
-                <div>
-                  <p className="font-semibold text-slate-900">{po.productName} (+{po.qty})</p>
-                  <p className="text-xs text-slate-500">{po.supplier} · {po.date}</p>
-                </div>
-                <span className="font-bold text-slate-900">{fmt(po.cost)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {tab === 'expenses' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <form onSubmit={addExpense} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
-            <h4 className="font-bold text-slate-900">Log Shop Expense</h4>
-            <select value={expenseForm.category} onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-              <option>Electricity</option>
-              <option>Rent</option>
-              <option>Delivery</option>
-              <option>Tea / Misc</option>
-            </select>
-            <input required type="number" placeholder="Amount (₹)" value={expenseForm.amount} onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-            <input placeholder="Short note" value={expenseForm.note} onChange={(e) => setExpenseForm({ ...expenseForm, note: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-            <button type="submit" className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold">
-              Save Expense
-            </button>
-          </form>
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2.5">
-            <h4 className="font-bold text-slate-900">Recent Expenses</h4>
-            {state.expenses.map((ex) => (
-              <div key={ex.id} className="p-3 rounded-xl bg-slate-50 text-sm flex justify-between">
-                <div>
-                  <p className="font-semibold text-slate-900">{ex.category}</p>
-                  <p className="text-xs text-slate-500">{ex.note} · {ex.date}</p>
-                </div>
-                <span className="font-bold text-rose-600">{fmt(ex.amount)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
 
-// ============================================================================
-// 14. BUSINESS SETTINGS VIEW
-// ============================================================================
-function SettingsView({ state, t, activePlan, updateState, showToast, onOpenSubscription, onLogout, onReset }) {
-  const [form, setForm] = useState(state.user);
+// =====================================================================
+// MODULE 13: BUSINESS SETTINGS & AUDIT TRAIL
+// =====================================================================
+function SettingsModule({ business, setBusiness, audits, onSave, onResetAllData }) {
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <h3 className="font-bold text-slate-900 text-base">Business Profile & Invoice Preferences</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div><label className="text-slate-500 font-semibold block mb-1">Business Name</label><input value={business.name} onChange={(e) => setBusiness({ ...business, name: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200" /></div>
+          <div><label className="text-slate-500 font-semibold block mb-1">GSTIN</label><input value={business.gstin} onChange={(e) => setBusiness({ ...business, gstin: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200" /></div>
+          <div><label className="text-slate-500 font-semibold block mb-1">Owner Name</label><input value={business.owner} onChange={(e) => setBusiness({ ...business, owner: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200" /></div>
+          <div><label className="text-slate-500 font-semibold block mb-1">Contact Number</label><input value={business.phone} onChange={(e) => setBusiness({ ...business, phone: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200" /></div>
+          <div className="sm:col-span-2"><label className="text-slate-500 font-semibold block mb-1">Address</label><input value={business.address} onChange={(e) => setBusiness({ ...business, address: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200" /></div>
+          <div><label className="text-slate-500 font-semibold block mb-1">Invoice Prefix</label><input value={business.invoicePrefix} onChange={(e) => setBusiness({ ...business, invoicePrefix: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200" /></div>
+          <div><label className="text-slate-500 font-semibold block mb-1">Financial Year</label><input value={business.financialYear} onChange={(e) => setBusiness({ ...business, financialYear: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200" /></div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          <button onClick={onSave} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl">Save Settings</button>
+          <button onClick={onResetAllData} className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-1.5">
+            <Trash2 className="w-3.5 h-3.5" /> Reset All Data
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
-  const saveProfile = (e) => {
-    e.preventDefault();
-    updateState({ user: form });
-    showToast('Business settings saved.');
+// =====================================================================
+// HELPER UI & MODALS
+// =====================================================================
+function StatusBadge({ status }) {
+  const styles = {
+    Paid: 'bg-emerald-100 text-emerald-700',
+    Active: 'bg-emerald-100 text-emerald-700',
+    Partial: 'bg-amber-100 text-amber-700',
+    Unpaid: 'bg-rose-100 text-rose-700',
+    Draft: 'bg-slate-200 text-slate-700',
+    Invited: 'bg-sky-100 text-sky-700'
+  };
+  return <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${styles[status] || 'bg-slate-100 text-slate-600'}`}>{status}</span>;
+}
+
+function ModalShell({ title, onClose, wide, children }) {
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className={`bg-white rounded-2xl shadow-2xl w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} max-h-[90vh] flex flex-col overflow-hidden`}>
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 className="font-bold text-slate-900 text-sm">{title}</h3>
+          <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700"><X className="w-5 h-5" /></button>
+        </div>
+        <div className="p-5 overflow-y-auto flex-1">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function NewInvoiceModal({ business, activeBranch, products, customers, rewards, invoiceSeq, onClose, onSave }) {
+  const [customerId, setCustomerId] = useState(customers[0]?.id || '');
+  const [isIgst, setIsIgst] = useState(false);
+  const [discount, setDiscount] = useState(0);
+  const [amountPaid, setAmountPaid] = useState(0);
+  const [paymentMethod, setPaymentMethod] = useState('UPI');
+  const [lines, setLines] = useState([{ productId: products[0]?.id || '', qty: 1 }]);
+
+  const enriched = lines.map((l) => {
+    const p = products.find((pr) => pr.id === l.productId) || products[0] || { name: 'Item', hsn: '', sellingPrice: 0, gstRate: 0 };
+    const taxable = p.sellingPrice * l.qty;
+    const tax = (taxable * p.gstRate) / 100;
+    return { ...l, name: p.name, hsn: p.hsn, unitPrice: p.sellingPrice, gstRate: p.gstRate, taxable, tax };
+  });
+
+  const eligibleReward = rewards.find((r) => r.active && enriched.some((e) => e.productId === r.productId && e.qty >= r.minQty));
+  const rewardDiscount = eligibleReward ? Math.round((enriched.find((e) => e.productId === eligibleReward.productId).taxable * eligibleReward.discountPct) / 100) : 0;
+
+  const subtotal = enriched.reduce((a, b) => a + b.taxable, 0);
+  const totalTax = enriched.reduce((a, b) => a + b.tax, 0);
+  const totalDiscount = Number(discount) + rewardDiscount;
+  const finalTotal = Math.max(0, Math.round(subtotal + totalTax - totalDiscount));
+
+  const handleSave = (isDraft) => {
+    const cust = customers.find((c) => c.id === customerId);
+    onSave({
+      date: todayStr,
+      branchId: activeBranch.id,
+      customerId,
+      customerName: cust?.name || 'Walk-in Customer',
+      isIgst,
+      items: enriched.map(({ productId, name, hsn, qty, unitPrice, gstRate }) => ({ productId, name, hsn, qty, unitPrice, gstRate })),
+      discount: totalDiscount,
+      rewardApplied: !!eligibleReward,
+      taxableAmount: subtotal,
+      cgst: isIgst ? 0 : totalTax / 2,
+      sgst: isIgst ? 0 : totalTax / 2,
+      igst: isIgst ? totalTax : 0,
+      total: finalTotal,
+      amountPaid: Number(amountPaid),
+      payments: Number(amountPaid) > 0 ? [{ date: todayStr, amount: Number(amountPaid), method: paymentMethod }] : []
+    }, isDraft);
   };
 
   return (
-    <div className="max-w-3xl space-y-5">
-      <form onSubmit={saveProfile} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-        <h4 className="font-bold text-slate-900">Owner Profile & GST Settings</h4>
+    <ModalShell title={`New GST Invoice (Next: ${business.invoicePrefix}${String(invoiceSeq).padStart(4, '0')})`} onClose={onClose} wide>
+      <div className="space-y-4 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Owner Name</label>
-            <input value={form.ownerName} onChange={(e) => setForm({ ...form, ownerName: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <label className="font-semibold text-slate-600 block mb-1">Customer</label>
+            <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg">
+              {customers.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.phone})</option>)}
+            </select>
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Shop Name</label>
-            <input value={form.shopName} onChange={(e) => setForm({ ...form, shopName: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">GSTIN</label>
-            <input value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Phone</label>
-            <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <div className="flex items-end gap-2">
+            <label className="flex items-center gap-2 cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 w-full">
+              <input type="checkbox" checked={isIgst} onChange={(e) => setIsIgst(e.target.checked)} />
+              <span className="font-semibold text-slate-700">Inter-State Supply (IGST)</span>
+            </label>
           </div>
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Shop Address</label>
-          <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Business UPI ID (for Invoice QR Code)</label>
-          <input
-            value={form.upiId || ''}
-            onChange={(e) => setForm({ ...form, upiId: e.target.value })}
-            placeholder="smartbill@upi"
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono"
-          />
-        </div>
-        <button type="submit" className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">
-          {t.save}
-        </button>
-      </form>
 
-      {/* Subscription Card */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 flex items-center justify-between gap-4">
-        <div>
-          <h4 className="font-bold text-slate-900">Active Subscription Plan</h4>
-          <p className="text-sm text-indigo-700 font-semibold mt-0.5">{activePlan ? activePlan.name : 'No Plan Selected'}</p>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="font-bold text-slate-800">Products</label>
+            <button onClick={() => setLines([...lines, { productId: products[0]?.id || '', qty: 1 }])} className="text-emerald-600 font-semibold hover:underline">+ Add Line Item</button>
+          </div>
+          {lines.map((line, idx) => (
+            <div key={idx} className="flex items-center gap-2">
+              <select
+                value={line.productId}
+                onChange={(e) => setLines(lines.map((l, i) => i === idx ? { ...l, productId: e.target.value } : l))}
+                className="flex-1 px-2.5 py-2 border border-slate-200 rounded-lg"
+              >
+                {products.map((p) => <option key={p.id} value={p.id}>{p.name} — ₹{p.sellingPrice} (Stock: {p.stock[activeBranch.id] || 0})</option>)}
+              </select>
+              <input
+                type="number"
+                min="1"
+                value={line.qty}
+                onChange={(e) => setLines(lines.map((l, i) => i === idx ? { ...l, qty: Math.max(1, Number(e.target.value)) } : l))}
+                className="w-20 px-2.5 py-2 border border-slate-200 rounded-lg text-center"
+              />
+              {lines.length > 1 && (
+                <button onClick={() => setLines(lines.filter((_, i) => i !== idx))} className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>
+              )}
+            </div>
+          ))}
         </div>
-        <button onClick={onOpenSubscription} className="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100">
-          Manage Plan
-        </button>
-      </div>
 
-      {/* Actions */}
-      <div className="flex flex-wrap gap-3">
-        <button onClick={onLogout} className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold flex items-center gap-2">
-          <LogOut className="w-4 h-4" /> {t.logout}
-        </button>
-        <button onClick={onReset} className="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-semibold flex items-center gap-2">
-          <RotateCcw className="w-4 h-4" /> Reset Demo Data
-        </button>
+        {eligibleReward && (
+          <div className="bg-purple-50 border border-purple-200 rounded-xl p-3 flex items-center gap-2 text-purple-800">
+            <Gift className="w-4 h-4 shrink-0" />
+            <span><strong>Smart Reward Auto-Applied:</strong> {eligibleReward.discountPct}% off on {eligibleReward.productName} (-{formatINR(rewardDiscount)})</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+          <div><label className="font-semibold text-slate-600 block mb-1">Extra Discount (₹)</label><input type="number" min="0" value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+          <div><label className="font-semibold text-slate-600 block mb-1">Amount Paid Now (₹)</label><input type="number" min="0" max={finalTotal} value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+          <div>
+            <label className="font-semibold text-slate-600 block mb-1">Payment Method</label>
+            <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg">
+              <option>UPI</option><option>Cash</option><option>Card</option><option>Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="bg-slate-50 rounded-xl p-4 space-y-1 text-right">
+          <p>Taxable Subtotal: <strong>{formatINR(subtotal)}</strong></p>
+          <p>{isIgst ? `IGST: ${formatINR(totalTax)}` : `CGST: ${formatINR(totalTax / 2)} | SGST: ${formatINR(totalTax / 2)}`}</p>
+          {totalDiscount > 0 && <p className="text-purple-700">Discounts: -{formatINR(totalDiscount)}</p>}
+          <p className="text-lg font-extrabold text-emerald-700 pt-1">Final Payable: {formatINR(finalTotal)}</p>
+        </div>
+
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <button onClick={() => handleSave(true)} className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Save as Draft (No Stock Deduction)</button>
+          <button onClick={() => handleSave(false)} className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Issue Official Invoice</button>
+        </div>
       </div>
-    </div>
+    </ModalShell>
   );
 }
 
-// ============================================================================
-// 15. REUSABLE MODAL COMPONENT
-// ============================================================================
-function Modal({ title, onClose, children }) {
+function InvoicePreviewModal({ invoice, business, branch, onClose }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-slate-900">{title}</h3>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
-            <X className="w-5 h-5" />
-          </button>
+    <ModalShell title={`Tax Invoice Preview — ${invoice.invoiceNo}`} onClose={onClose} wide>
+      <div className="space-y-4 text-xs border border-slate-200 rounded-xl p-6 bg-white">
+        <div className="flex justify-between items-start border-b border-slate-200 pb-4">
+          <div>
+            <h2 className="text-lg font-extrabold text-emerald-700">{business.name}</h2>
+            <p className="text-slate-600">{branch.address}</p>
+            <p className="text-slate-600 font-semibold">GSTIN: {branch.gstin} • Ph: {branch.phone}</p>
+          </div>
+          <div className="text-right">
+            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100">{invoice.status === 'Draft' ? 'DRAFT ESTIMATE' : 'TAX INVOICE'}</span>
+            <p className="font-bold text-slate-900 text-sm mt-1">{invoice.invoiceNo}</p>
+            <p className="text-slate-500">Date: {invoice.date}</p>
+          </div>
         </div>
-        {children}
+        <div>
+          <p className="text-slate-500 uppercase text-[10px] font-bold">Billed To:</p>
+          <p className="font-bold text-slate-900 text-sm">{invoice.customerName}</p>
+        </div>
+        <table className="w-full text-left border-t border-b border-slate-200">
+          <thead className="bg-slate-50 text-[10px] uppercase text-slate-500">
+            <tr><th className="py-2 px-2">Item</th><th className="py-2 px-2">HSN</th><th className="py-2 px-2 text-center">Qty</th><th className="py-2 px-2 text-right">Rate</th><th className="py-2 px-2 text-center">GST</th><th className="py-2 px-2 text-right">Amount</th></tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {invoice.items.map((it, idx) => (
+              <tr key={idx}><td className="py-2 px-2 font-medium">{it.name}</td><td className="py-2 px-2">{it.hsn}</td><td className="py-2 px-2 text-center">{it.qty}</td><td className="py-2 px-2 text-right">{formatINR(it.unitPrice)}</td><td className="py-2 px-2 text-center">{it.gstRate}%</td><td className="py-2 px-2 text-right font-semibold">{formatINR(it.qty * it.unitPrice)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="flex justify-between items-end pt-2">
+          <div>
+            <p className="font-semibold text-slate-600">Payment Status: <StatusBadge status={invoice.paymentStatus} /></p>
+            <p className="text-[11px] text-slate-400 mt-1">Paid: {formatINR(invoice.amountPaid)} • Balance: {formatINR(Math.max(0, invoice.total - invoice.amountPaid))}</p>
+          </div>
+          <div className="text-right space-y-1">
+            <p>Taxable: {formatINR(invoice.taxableAmount)}</p>
+            <p>{invoice.isIgst ? `IGST: ${formatINR(invoice.igst)}` : `CGST: ${formatINR(invoice.cgst)} • SGST: ${formatINR(invoice.sgst)}`}</p>
+            {invoice.discount > 0 && <p className="text-purple-700">Discount: -{formatINR(invoice.discount)}</p>}
+            <p className="text-base font-extrabold text-slate-900">Grand Total: {formatINR(invoice.total)}</p>
+          </div>
+        </div>
       </div>
-    </div>
+      <div className="flex justify-end gap-2 mt-4">
+        <button onClick={() => window.print()} className="flex items-center gap-1.5 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl"><Printer className="w-4 h-4" /> Print / Save PDF</button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function PaymentModal({ invoice, onClose, onSave }) {
+  const remaining = Math.max(0, invoice.total - invoice.amountPaid);
+  const [amount, setAmount] = useState(remaining);
+  const [method, setMethod] = useState('UPI');
+  return (
+    <ModalShell title={`Record Payment — ${invoice.invoiceNo}`} onClose={onClose}>
+      <div className="space-y-4 text-xs">
+        <p className="bg-amber-50 text-amber-900 p-3 rounded-xl">Invoice Total: <strong>{formatINR(invoice.total)}</strong> • Remaining Balance: <strong>{formatINR(remaining)}</strong></p>
+        <div><label className="font-semibold block mb-1">Amount Received (₹)</label><input type="number" min="1" max={remaining} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">Payment Method</label><select value={method} onChange={(e) => setMethod(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg"><option>UPI</option><option>Cash</option><option>Card</option><option>Bank Transfer</option></select></div>
+        <p className="text-[11px] text-slate-400">Note: Recording a payment logs it in SmartBill's ledger locally and does not initiate a bank/gateway transfer.</p>
+        <button onClick={() => onSave(amount, method)} className="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl">Save Payment</button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function CustomerLedgerModal({ customer, invoices, onClose, onRecordPayment }) {
+  return (
+    <ModalShell title={`Customer Ledger — ${customer.name}`} onClose={onClose} wide>
+      <div className="space-y-4 text-xs">
+        <div className="grid grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl text-center">
+          <div><p className="text-slate-400">Total Purchases</p><p className="font-bold text-sm">{formatINR(customer.totalPurchases)}</p></div>
+          <div><p className="text-slate-400">Total Paid</p><p className="font-bold text-sm text-emerald-700">{formatINR(customer.totalPaid)}</p></div>
+          <div><p className="text-slate-400">Outstanding</p><p className="font-bold text-sm text-rose-600">{formatINR(Math.max(0, customer.totalPurchases - customer.totalPaid))}</p></div>
+        </div>
+        <table className="w-full text-left">
+          <thead className="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th className="py-2 px-3">Invoice</th><th className="py-2 px-3">Date</th><th className="py-2 px-3 text-right">Total</th><th className="py-2 px-3 text-right">Paid</th><th className="py-2 px-3 text-center">Status</th><th className="py-2 px-3"></th></tr></thead>
+          <tbody className="divide-y divide-slate-100">
+            {invoices.map((i) => (
+              <tr key={i.id}><td className="py-2 px-3 font-semibold">{i.invoiceNo}</td><td className="py-2 px-3">{i.date}</td><td className="py-2 px-3 text-right">{formatINR(i.total)}</td><td className="py-2 px-3 text-right">{formatINR(i.amountPaid)}</td><td className="py-2 px-3 text-center"><StatusBadge status={i.paymentStatus} /></td><td className="py-2 px-3 text-right">{i.status === 'Issued' && i.paymentStatus !== 'Paid' && <button onClick={() => onRecordPayment(i)} className="text-emerald-600 font-semibold">Pay</button>}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </ModalShell>
+  );
+}
+
+function ProductModal({ product, activeBranchId, onClose, onSave }) {
+  const [form, setForm] = useState(product || { name: '', sku: 'NEW-001', barcode: '890123499999', category: 'Groceries', sellingPrice: 100, purchasePrice: 80, gstRate: 5, hsn: '1006', unit: 'pack', stock: { [activeBranchId]: 10 }, minStock: 5 });
+  return (
+    <ModalShell title={product ? 'Edit Product' : 'Add New Product'} onClose={onClose}>
+      <div className="grid grid-cols-2 gap-3 text-xs">
+        <div className="col-span-2"><label className="font-semibold block mb-1">Product Name</label><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">SKU</label><input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">Category</label><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg">{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></div>
+        <div><label className="font-semibold block mb-1">Selling Price (₹)</label><input type="number" value={form.sellingPrice} onChange={(e) => setForm({ ...form, sellingPrice: Number(e.target.value) })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">Purchase Price (₹)</label><input type="number" value={form.purchasePrice} onChange={(e) => setForm({ ...form, purchasePrice: Number(e.target.value) })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">GST Rate (%)</label><select value={form.gstRate} onChange={(e) => setForm({ ...form, gstRate: Number(e.target.value) })} className="w-full px-3 py-2 border border-slate-200 rounded-lg"><option value={0}>0%</option><option value={5}>5%</option><option value={12}>12%</option><option value={18}>18%</option></select></div>
+        <div><label className="font-semibold block mb-1">Min Stock Level</label><input type="number" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: Number(e.target.value) })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <button onClick={() => onSave(form)} className="col-span-2 bg-emerald-600 text-white font-bold py-2.5 rounded-xl mt-2">Save Product</button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function StockAdjustModal({ product, branch, onClose, onSave }) {
+  const [qty, setQty] = useState(10);
+  const [reason, setReason] = useState('Manual Restock');
+  return (
+    <ModalShell title={`Adjust Stock — ${product.name}`} onClose={onClose}>
+      <div className="space-y-3 text-xs">
+        <p className="text-slate-600">Branch: <strong>{branch.name}</strong> • Current Stock: <strong>{product.stock[branch.id] || 0} {product.unit}</strong></p>
+        <div><label className="font-semibold block mb-1">Quantity Change (+ to add, - to deduct)</label><input type="number" value={qty} onChange={(e) => setQty(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">Reason (Audit Trail)</label><input value={reason} onChange={(e) => setReason(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <button onClick={() => onSave(qty, reason)} className="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl">Confirm Stock Adjustment</button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function StockTransferModal({ products, branches, onClose, onTransfer }) {
+  const [prodId, setProdId] = useState(products[0]?.id || '');
+  const [fromBr, setFromBr] = useState(branches[0]?.id || '');
+  const [toBr, setToBr] = useState(branches[1]?.id || branches[0]?.id || '');
+  const [qty, setQty] = useState(5);
+  return (
+    <ModalShell title="Branch-to-Branch Stock Transfer" onClose={onClose}>
+      <div className="space-y-3 text-xs">
+        <div><label className="font-semibold block mb-1">Product</label><select value={prodId} onChange={(e) => setProdId(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg">{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className="font-semibold block mb-1">From Branch</label><select value={fromBr} onChange={(e) => setFromBr(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg">{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
+          <div><label className="font-semibold block mb-1">To Branch</label><select value={toBr} onChange={(e) => setToBr(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg">{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
+        </div>
+        <div><label className="font-semibold block mb-1">Quantity to Transfer</label><input type="number" min="1" value={qty} onChange={(e) => setQty(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <button onClick={() => onTransfer(prodId, fromBr, toBr, qty)} className="w-full bg-slate-900 text-white font-bold py-2.5 rounded-xl">Execute Transfer</button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function NewPurchaseModal({ suppliers, products, activeBranch, onClose, onSave }) {
+  const [supId, setSupId] = useState(suppliers[0]?.id || '');
+  const [prodId, setProdId] = useState(products[0]?.id || '');
+  const [qty, setQty] = useState(10);
+  const [cost, setCost] = useState(products[0]?.purchasePrice || 0);
+  return (
+    <ModalShell title={`Record Purchase — ${activeBranch.name}`} onClose={onClose}>
+      <div className="space-y-3 text-xs">
+        <div><label className="font-semibold block mb-1">Supplier</label><select value={supId} onChange={(e) => setSupId(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg">{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+        <div><label className="font-semibold block mb-1">Product</label><select value={prodId} onChange={(e) => { setProdId(e.target.value); setCost(products.find((p) => p.id === e.target.value)?.purchasePrice || 0); }} className="w-full px-3 py-2 border border-slate-200 rounded-lg">{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className="font-semibold block mb-1">Quantity</label><input type="number" min="1" value={qty} onChange={(e) => setQty(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+          <div><label className="font-semibold block mb-1">Unit Cost (₹)</label><input type="number" value={cost} onChange={(e) => setCost(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        </div>
+        <p className="text-right font-bold text-sm">Total Purchase: {formatINR(qty * cost)}</p>
+        <button onClick={() => onSave(supId, prodId, qty, cost)} className="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl">Save Purchase & Add Stock</button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function SimpleExpenseModal({ onClose, onSave }) {
+  const [form, setForm] = useState({ date: todayStr, category: 'Electricity', amount: 1500, description: '', ref: 'EXP-01' });
+  return (
+    <ModalShell title="Record Business Expense" onClose={onClose}>
+      <div className="space-y-3 text-xs">
+        <div><label className="font-semibold block mb-1">Category</label><select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg"><option>Rent</option><option>Electricity</option><option>Internet</option><option>Transport</option><option>Staff Salaries</option><option>Maintenance</option><option>Packaging</option><option>Other</option></select></div>
+        <div><label className="font-semibold block mb-1">Amount (₹)</label><input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">Description</label><input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <button onClick={() => onSave(form)} className="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl">Save Expense</button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function SimpleCustomerModal({ onClose, onSave }) {
+  const [form, setForm] = useState({ name: '', phone: '', email: '', address: '', gstin: '' });
+  return (
+    <ModalShell title="Add Customer" onClose={onClose}>
+      <div className="space-y-3 text-xs">
+        <div><label className="font-semibold block mb-1">Name</label><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">Mobile Number</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">Address</label><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <button onClick={() => onSave(form)} className="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl">Save Customer</button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function SimpleStaffModal({ branches, onClose, onSave }) {
+  const [form, setForm] = useState({ name: '', email: '', role: 'Billing Staff', branch: branches[0]?.name || 'Main Branch' });
+  return (
+    <ModalShell title="Invite Staff Member" onClose={onClose}>
+      <div className="space-y-3 text-xs">
+        <div><label className="font-semibold block mb-1">Full Name</label><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">Email</label><input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">Role (RBAC)</label><select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg"><option>Manager</option><option>Billing Staff</option><option>Accountant/CA</option></select></div>
+        <div><label className="font-semibold block mb-1">Branch Access</label><select value={form.branch} onChange={(e) => setForm({ ...form, branch: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg"><option>All Branches</option>{branches.map((b) => <option key={b.id}>{b.name}</option>)}</select></div>
+        <button onClick={() => onSave(form)} className="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl">Send Invitation</button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function SimpleBranchModal({ onClose, onSave }) {
+  const [form, setForm] = useState({ name: '', address: '', gstin: '33AABCA1234F1Z5', manager: 'Rajesh Kumar' });
+  return (
+    <ModalShell title="Add New Branch" onClose={onClose}>
+      <div className="space-y-3 text-xs">
+        <div><label className="font-semibold block mb-1">Branch Name</label><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g., Velachery Branch" className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">Address</label><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <div><label className="font-semibold block mb-1">Branch GSTIN</label><input value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        <button onClick={() => onSave(form)} className="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl">Create Branch</button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function SimpleRewardModal({ products, onClose, onSave }) {
+  const [form, setForm] = useState({ productId: products[0]?.id || '', minQty: 3, discountPct: 10 });
+  return (
+    <ModalShell title="Create Smart Reward Rule" onClose={onClose}>
+      <div className="space-y-3 text-xs">
+        <div><label className="font-semibold block mb-1">Eligible Product</label><select value={form.productId} onChange={(e) => setForm({ ...form, productId: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg">{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className="font-semibold block mb-1">Min Qty</label><input type="number" min="1" value={form.minQty} onChange={(e) => setForm({ ...form, minQty: Number(e.target.value) })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+          <div><label className="font-semibold block mb-1">Discount (%)</label><input type="number" min="1" max="50" value={form.discountPct} onChange={(e) => setForm({ ...form, discountPct: Number(e.target.value) })} className="w-full px-3 py-2 border border-slate-200 rounded-lg" /></div>
+        </div>
+        <button onClick={() => onSave(form)} className="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl">Create Rule</button>
+      </div>
+    </ModalShell>
+  );
+}
+
+// =====================================================================
+// SUBSCRIPTION CHECKOUT MODAL (Razorpay-style Test Mode: UPI/Card/NetBanking)
+// =====================================================================
+function SubscriptionCheckoutModal({ plan, cycle, business, onClose, onSuccess }) {
+  const [method, setMethod] = useState('UPI');
+  const [upiId, setUpiId] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvv, setCardCvv] = useState('');
+  const [bank, setBank] = useState('HDFC Bank');
+  const [processing, setProcessing] = useState(false);
+  const [payError, setPayError] = useState('');
+
+  // Replace with your real business UPI ID for live QR payments
+  const merchantUpiId = 'smartbill@okaxis';
+  const monthlyRate = cycle === 'annual' ? plan.annual : plan.monthly;
+  const baseAmount = cycle === 'annual' ? monthlyRate * 12 : monthlyRate;
+  const gstAmount = Math.round(baseAmount * 0.18);
+  const totalPayable = baseAmount + gstAmount;
+
+  const upiDeepLink = `upi://pay?pa=${encodeURIComponent(merchantUpiId)}&pn=${encodeURIComponent('SmartBill')}&am=${totalPayable}&cu=INR&tn=${encodeURIComponent(`${plan.name} ${cycle} plan`)}`;
+
+  const handleRazorpayLive = () => {
+    setPayError('');
+    if (!window.Razorpay) {
+      setPayError('Razorpay SDK not loaded. Add <script src="https://checkout.razorpay.com/v1/checkout.js"></script> to index.html and replace RAZORPAY_KEY_ID.');
+      return false;
+    }
+    const rzp = new window.Razorpay({
+      key: RAZORPAY_KEY_ID,
+      amount: totalPayable * 100, // paise
+      currency: 'INR',
+      name: 'SmartBill',
+      description: `${plan.name} Plan (${cycle})`,
+      prefill: {
+        name: business.owner || business.name || '',
+        email: business.email || '',
+        contact: business.phone || ''
+      },
+      theme: { color: '#059669' },
+      handler: (response) => {
+        onSuccess({
+          plan,
+          cycle,
+          method: 'Razorpay',
+          totalPaid: totalPayable,
+          paymentId: response.razorpay_payment_id
+        });
+      }
+    });
+    rzp.open();
+    return true;
+  };
+
+  const handlePay = (e) => {
+    e.preventDefault();
+    setPayError('');
+
+    // If a real Razorpay key is configured and SDK is loaded, launch official Razorpay Checkout
+    if (RAZORPAY_KEY_ID && !RAZORPAY_KEY_ID.includes('DemoKey') && window.Razorpay) {
+      handleRazorpayLive();
+      return;
+    }
+
+    if (method === 'UPI' && upiId.trim() && !upiId.trim().includes('@')) {
+      setPayError('Please enter a valid UPI ID (e.g., name@okaxis or name@ybl), or scan the QR code above.');
+      return;
+    }
+    if (method === 'Card' && cardNumber.replace(/\s/g, '').length < 12) {
+      setPayError('Please enter a valid card number.');
+      return;
+    }
+
+    setProcessing(true);
+    setTimeout(() => {
+      const paymentId = `pay_${Math.random().toString(36).slice(2, 12).toUpperCase()}`;
+      setProcessing(false);
+      onSuccess({
+        plan,
+        cycle,
+        method,
+        totalPaid: totalPayable,
+        paymentId
+      });
+    }, 1200);
+  };
+
+  return (
+    <ModalShell title={`Complete Subscription — ${plan.name} Plan`} onClose={onClose}>
+      <form onSubmit={handlePay} className="space-y-4 text-xs">
+        <div className="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">
+              {cycle === 'annual' ? 'Annual Plan (Save 20%)' : 'Monthly Plan'}
+            </p>
+            <p className="text-sm font-bold mt-0.5">{business.name || 'SmartBill Account'}</p>
+            <p className="text-[11px] text-slate-400">Gateway Key: {RAZORPAY_KEY_ID}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-[10px] text-slate-400">Total Payable (incl. 18% GST)</p>
+            <p className="text-xl font-extrabold text-emerald-400">{formatINR(totalPayable)}</p>
+          </div>
+        </div>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+          <div className="flex justify-between text-slate-600">
+            <span>{plan.name} ({cycle === 'annual' ? '12 months' : '1 month'})</span>
+            <span className="font-semibold text-slate-900">{formatINR(baseAmount)}</span>
+          </div>
+          <div className="flex justify-between text-slate-600">
+            <span>GST (18%)</span>
+            <span className="font-semibold text-slate-900">{formatINR(gstAmount)}</span>
+          </div>
+        </div>
+
+        <div className="flex gap-2">
+          {['UPI', 'Card', 'NetBanking'].map((m) => (
+            <button
+              type="button"
+              key={m}
+              onClick={() => { setMethod(m); setPayError(''); }}
+              className={`flex-1 py-2 rounded-xl font-bold border transition ${
+                method === m
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+
+        {method === 'UPI' && (
+          <div className="space-y-3">
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center text-center">
+              <p className="text-[11px] font-bold text-slate-700 mb-2">Scan with GPay, PhonePe, Paytm or BHIM</p>
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiDeepLink)}`}
+                alt="UPI Payment QR Code"
+                className="w-40 h-40 rounded-xl border border-slate-200 bg-white p-1.5"
+              />
+              <p className="text-[11px] text-slate-500 mt-2">
+                UPI ID: <strong className="text-slate-900">{merchantUpiId}</strong> • Amount: <strong className="text-emerald-700">{formatINR(totalPayable)}</strong>
+              </p>
+            </div>
+            <div>
+              <label className="font-semibold text-slate-700 block mb-1">Or enter your UPI ID (Optional)</label>
+              <input
+                type="text"
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                placeholder="yourname@okaxis"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+        )}
+
+        {method === 'Card' && (
+          <div className="space-y-3">
+            <div>
+              <label className="font-semibold text-slate-700 block mb-1">Card Number</label>
+              <input
+                type="text"
+                maxLength={19}
+                value={cardNumber}
+                onChange={(e) => setCardNumber(e.target.value.replace(/[^\d\s]/g, ''))}
+                placeholder="4111 1111 1111 1111"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Expiry (MM/YY)</label>
+                <input
+                  type="text"
+                  maxLength={5}
+                  value={cardExpiry}
+                  onChange={(e) => setCardExpiry(e.target.value)}
+                  placeholder="12/28"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">CVV</label>
+                <input
+                  type="password"
+                  maxLength={4}
+                  value={cardCvv}
+                  onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, ''))}
+                  placeholder="123"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {method === 'NetBanking' && (
+          <div>
+            <label className="font-semibold text-slate-700 block mb-1">Select Bank (Direct NetBanking via Razorpay)</label>
+            <select
+              value={bank}
+              onChange={(e) => setBank(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option>HDFC Bank</option>
+              <option>ICICI Bank</option>
+              <option>State Bank of India (SBI)</option>
+              <option>Axis Bank</option>
+              <option>Kotak Mahindra Bank</option>
+            </select>
+          </div>
+        )}
+
+        {payError && (
+          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-medium flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{payError}</span>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={processing}
+          className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2"
+        >
+          <CreditCard className="w-4 h-4" />
+          {processing ? 'Processing Payment...' : `Pay ${formatINR(totalPayable)} Now`}
+        </button>
+
+        <p className="text-[10px] text-center text-slate-400">
+          For real money charges: create a free account at <strong>razorpay.com</strong>, add their checkout script to <code>index.html</code>, and replace <code>RAZORPAY_KEY_ID</code> with your real Key ID.
+        </p>
+      </form>
+    </ModalShell>
   );
 }
